@@ -125,7 +125,7 @@ func (p *portScan) Run(ctx context.Context, t *types.Target, ev func(types.Event
 		if err := ctx.Err(); err != nil {
 			break
 		}
-		addr := fmt.Sprintf("%s:%d", host, port)
+		addr := net.JoinHostPort(host, fmt.Sprint(port))
 		conn, err := net.DialTimeout("tcp", addr, 800*time.Millisecond)
 		if err != nil {
 			continue

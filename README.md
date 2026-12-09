@@ -61,8 +61,13 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `httprobe` | 1 | web | real HTTP(S) GET: status, Server banner, page title |
 | `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
 | `tech-detect` | 2 | web | fingerprints Server / X-Powered-By / cookies |
+| `dirb` | 2 | web | real path enumeration (wordlist, 2xx/3xx) |
+| `secheaders` | 3 | web | security headers / cookie flags audit |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
 | `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports**, sensitive APIs (lab) |
+| `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
+| `elfre` | 3 | binary | cross-platform ELF header parse (Linux/BSD/hobbyOS) |
+| `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
 
 Higher exploit/persistence tiers (L4–7) currently use simulation plugins until
 real templates are wired behind the same interface — the `Plugin` contract stays
