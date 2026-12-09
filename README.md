@@ -80,7 +80,7 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 
 ## Plugins
 `engine.Plugin` is the tool interface (`Name`, `MinLevel`, `Supported`, `Run`).
-**Real arsenal (levels 1–5), working:**
+**Real arsenal (levels 1–7), working:**
 
 | Plugin | Level | Kind | Does |
 |--------|-------|------|------|
@@ -104,16 +104,25 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `sections` | 4 | binary | PE section layout (name@va size) |
 | `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
 | `labauth` | 5 | network | non-destructive default-credential probe (lab) |
+| `sqli` | 6 | web | real error-based + boolean-blind SQL injection detection |
+| `xss` | 6 | web | real reflected cross-site-scripting detection (marker echo) |
+| `rce` | 6 | web | real OS command-injection detection (marker + time-based) |
+| `lateral` | 7 | web/network/service | RoE-gated lateral-surface mapping (authorized only) |
+| `persistence` | 7 | web/network/binary/service | RoE-gated persistence-vector inventory (authorized only) |
 
-> L5 active exploitation is **RoE-gated** and for lab / authorized targets only.
-> `exetool` runs a tool you have installed and configured; `labauth` probes
-> default credentials non-destructively (single attempt, no lockouts). L6–7
-> (rce + persistence/lateral) remain simulation placeholders behind the same
-> `engine.Plugin` interface — adding a real one is only `r.Add(...)`.
+### RoE note
+L5+ active exploitation is **RoE-gated**: it only ever runs on in-scope,
+authorized targets. `sqli`/`rce` emit `critical` findings that are **dropped by
+the RoE `MaxSeverity` cap** unless the target's authorization allows critical
+impact. `lateral`/`persistence` (L7) **refuse to execute entirely** unless the
+authorizer sets `NoPersistence=false` **and** allows critical severity; by
+default (`NoPersistence=true`) they return a clear RoE refusal instead of
+acting. They never deploy persistence — on a fully authorized lab they map the
+real vectors only.
 
 ## Roadmap
-- Real plugins: HTTP fuzz, nuclei-style templates, SQLi/XSS checks, CVE-backed
-  matching, exploit templates behind `engine.Plugin`. (**done:** web/network + PE/ELF/Mach-O + kernel driver RE)
+- Real plugins: SQLi/XSS/RCE (L6) + RoE-gated lateral/persistence (L7) — **done**;
+  next: HTTP fuzz, nuclei-style CVE template matching behind `engine.Plugin`.
 - Per-agent concurrency tuning, retries, and stealth pacing.
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).

@@ -22,15 +22,15 @@ type Result struct {
 
 // Plugin is a loadable tool an agent can run at/above a level.
 type Plugin interface {
-	Name() string        // unique plugin name
-	MinLevel() int       // minimum agent level required
+	Name() string  // unique plugin name
+	MinLevel() int // minimum agent level required
 	Supported(k types.TargetKind) bool
 	Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error)
 }
 
 // registry of plugins by name.
 type registry struct {
-	byName map[string]Plugin
+	byName  map[string]Plugin
 	byLevel map[int][]Plugin
 }
 
@@ -110,11 +110,17 @@ func BuiltinPlugins() *registry {
 	// active exploitation (L5, lab/authorized, RoE-gated)
 	r.Add(&exetool{level: 5})
 	r.Add(&labauth{level: 5})
-	// remaining higher tiers still sim
+	// advanced web exploitation (L6) — real, RoE-gated by MaxSeverity
+	r.Add(&sqli{level: 6})
+	r.Add(&xss{level: 6})
+	r.Add(&rce{level: 6})
+	// L7 — real, but RoE-gated: refuse unless NoPersistence=false and
+	// MaxSeverity allows critical impact (deployment never executed).
+	r.Add(&lateral{level: 7})
+	r.Add(&persistence{level: 7})
+	// placeholder tiers left only where no real module exists yet
 	r.Add(&simPlugin{name: "fuzz", level: 4})
 	r.Add(&simPlugin{name: "nuclei", level: 4})
-	r.Add(&simPlugin{name: "rce", level: 6})
-	r.Add(&simPlugin{name: "lateral", level: 7})
 	return r
 }
 
@@ -125,8 +131,9 @@ type simPlugin struct {
 	level int
 }
 
-func (p *simPlugin) Name() string    { return p.name }
-func (p *simPlugin) MinLevel() int   { return p.level }
+func (p *simPlugin) Name() string  { return p.name }
+func (p *simPlugin) MinLevel() int { return p.level }
+
 // sim plugins are placeholders for web/webapp tiers only; other target kinds
 // use the real arsenal (revpe for binaries, portscan for network).
 func (p *simPlugin) Supported(k types.TargetKind) bool { return k == types.KindWeb }
