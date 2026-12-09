@@ -23,8 +23,10 @@ func main() {
 	agents := flag.Int("agents", 30, "number of agents to spawn")
 	maxLevel := flag.Int("maxlevel", 7, "highest capability level")
 	demo := flag.Bool("demo", true, "run a demo engagement against a lab target")
-	targetAddr := flag.String("target", "https://lab.local/app", "target address")
-	targetKind := flag.String("kind", "web", "target kind: web|network|binary|service|cloud")
+	targetAddr := flag.String("target", "https://lab.local/app", "target address (single)")
+	targetKind := flag.String("kind", "web", "target kind (single): web|network|binary|service|cloud")
+	targets := flag.String("targets", "", "comma-separated multiple targets (multi-target mode)")
+	kinds := flag.String("kinds", "", "comma-separated kinds, parallel to -targets")
 	pacing := flag.Int("pacing", 0, "ms delay between agent actions (stealth)")
 	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
@@ -53,11 +55,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	target := &types.Target{
-		ID: "LAB-1", Name: "operator lab", Kind: types.TargetKind(*targetKind),
-		Addr: *targetAddr, Auth: auth, AgentCount: *agents, MaxLevel: *maxLevel,
-		Tool: *tool, ToolArgs: splitArgs(*toolargs),
-	}
+	// Build the target list (multi-target supported).
+	targetList := buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
 
 	state := engine.NewState()
 	reg := engine.BuiltinPlugins()
@@ -79,17 +78,25 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 
-	if *demo {
-		_ = orch.Run(ctx, target)
+	if *demo && len(targetList) > 0 {
+		if len(targetList) > 1 {
+			_ = orch.RunMany(ctx, targetList)
+		} else {
+			_ = orch.Run(ctx, targetList[0])
+		}
 	}
 
 	// report
+	reportTarget := *targetAddr
+	if len(targetList) > 1 {
+		reportTarget = fmt.Sprintf("multi-target (%d)", len(targetList))
+	}
 	fs, ag, _ := state.Snapshot()
-	md := report.Markdown(fs, ag, *targetAddr)
+	md := report.Markdown(fs, ag, reportTarget)
 	_ = os.WriteFile("report.md", []byte(md), 0o644)
 	_ = state.Save("data/engagement.json")
-	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, *targetAddr)), 0o644)
-	fmt.Printf("[+] done: %d findings -> report.md / report.html / data/engagement.json\n", len(fs))
+	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, reportTarget)), 0o644)
+	fmt.Printf("[+] done: %d findings (%d targets) -> report.md / report.html / data/engagement.json\n", len(fs), len(targetList))
 }
 
 // splitArgs splits a comma-separated flag value into non-empty args.
@@ -100,6 +107,35 @@ func splitArgs(s string) []string {
 		if strings.TrimSpace(p) != "" {
 			out = append(out, strings.TrimSpace(p))
 		}
+	}
+	return out
+}
+
+// buildTargets assembles the target list: multi-target mode from -targets/-kinds,
+// or a single target from -target/-kind.
+func buildTargets(targetsStr, kindsStr, addr, kind string,
+	auth types.Authorization, agents, maxLevel int, tool string, toolargs []string) []*types.Target {
+
+	ts := splitArgs(targetsStr)
+	if len(ts) == 0 {
+		return []*types.Target{{
+			ID: "TGT-1", Kind: types.TargetKind(kind), Addr: addr,
+			Auth: auth, AgentCount: agents, MaxLevel: maxLevel,
+			Tool: tool, ToolArgs: toolargs,
+		}}
+	}
+	ks := splitArgs(kindsStr)
+	out := make([]*types.Target, 0, len(ts))
+	for i, a := range ts {
+		k := "web"
+		if i < len(ks) && ks[i] != "" {
+			k = ks[i]
+		}
+		out = append(out, &types.Target{
+			ID: fmt.Sprintf("TGT-%d", i+1), Kind: types.TargetKind(k), Addr: a,
+			Auth: auth, AgentCount: agents, MaxLevel: maxLevel,
+			Tool: tool, ToolArgs: toolargs,
+		})
 	}
 	return out
 }

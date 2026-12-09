@@ -42,12 +42,11 @@
   <div class="panel"><h2>Live event feed</h2><div class="log" id="log"></div></div>
 </main>
 <script>
-const N = 30; // agents (matches config)
 const grid = document.getElementById('grid');
-for (let i=1;i<=N;i++){ const d=document.createElement('div'); d.className='agent'; d.id='a'+i; d.textContent='A'+i; grid.appendChild(d); }
-
-function setAgent(id,status){ const idx=(id||'').replace('A','0').replace(/^0+/,'')||'';
-  const el=document.getElementById('a'+idx); if(el){ el.className='agent '+ (status||'online'); } }
+function setAgent(id,status){ const k='a'+(id||'');
+  let el=document.getElementById(k);
+  if(!el){ el=document.createElement('div'); el.className='agent'; el.id=k; el.textContent=(id||''); grid.appendChild(el); }
+  el.className='agent '+ (status||'online'); }
 
 function addLog(e){ const log=document.getElementById('log'); const d=document.createElement('div');
   d.className='sev-'+(e.severity||'info');
