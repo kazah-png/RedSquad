@@ -140,6 +140,7 @@ by default (`NoPersistence`).
 |--------|-------|------|------|
 | `httprobe` | 1 | web | real HTTP(S) GET: status, Server banner, page title |
 | `selfcheck` | 1 | any | RoE smoke test (owner/scope/maxsev/persistence posture) |
+| `threatintel` | 1 | network/service | IOC check vs embedded indicator set (attacker C2s) |
 | `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
 | `hashes` | 1 | binary | file integrity hashes (md5/sha1/sha256, IOC) |
 | `dnsrec` | 1 | network/web | DNS A/AAAA/MX/TXT/CNAME + subdomain probe |

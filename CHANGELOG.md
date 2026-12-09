@@ -4,6 +4,20 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.8] - 2026-12-09
+
+### Added
+- **`threatintel`** (L1, network/service): flags targets that resolve to / equal
+  a known attacker indicator IP (embedded IOC set sourced from public Oct-Dec
+  2026 breach reporting, e.g. NHN Cloud/NVIDIA C2s).
+- `templates`: added web-surface signatures for Apereo CAS SpEL RCE
+  (CVE-2022-39166), the Dec-2026 SharePoint 9.8 RCE path and Exchange OWA.
+
+### Tests
+- threatintel IOC hit + clean-IP case (offline, no DNS).
+
+[0.7.8]: https://github.com/kazah-png/RedSquad/compare/v0.7.7...v0.7.8
+
 ## [0.7.7] - 2026-12-09
 
 ### Added

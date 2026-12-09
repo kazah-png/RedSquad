@@ -93,6 +93,7 @@ func BuiltinPlugins() *registry {
 	r.Add(&hashes{level: 1})
 	r.Add(&dnsrec{level: 1})
 	r.Add(&selfcheck{level: 1})
+	r.Add(&threatintel{level: 1})
 	r.Add(&techDetect{level: 2})
 	r.Add(&webtech{level: 2})
 	r.Add(&cookiecheck{level: 2})

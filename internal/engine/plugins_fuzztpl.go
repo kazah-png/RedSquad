@@ -125,6 +125,9 @@ var cveTemplates = []tpl{
 	{"CVE-2021-22893", "/dana-na/auth/url_default/welcome.cgi", []string{"pulse", "cgi"}, types.SevCritical},
 	{"CVE-2022-40684", "/api/node", []string{"fortios", "node"}, types.SevCritical},
 	{"CVE-2023-27350", "/webtools/control/main", []string{"papercut", "webtools"}, types.SevCritical},
+	{"CVE-2022-39166", "/cas/login", []string{"cas", "apereo"}, types.SevCritical}, // Apereo CAS SpEL theme RCE
+	{"SP-2026-ShP-9.8", "/_layouts/15/start.aspx", []string{"sharepoint"}, types.SevCritical},
+	{"OWA-2026-Exchange", "/owa/auth/logon.aspx", []string{"owa", "x-owa-version"}, types.SevHigh},
 }
 
 func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
