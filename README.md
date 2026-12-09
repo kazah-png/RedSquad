@@ -68,10 +68,14 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
 | `elfre` | 3 | binary | cross-platform ELF header parse (Linux/BSD/hobbyOS) |
 | `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
+| `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
+| `labauth` | 5 | network | non-destructive default-credential probe (lab) |
 
-Higher exploit/persistence tiers (L4–7) currently use simulation plugins until
-real templates are wired behind the same interface — the `Plugin` contract stays
-identical so adding a tool is only `r.Add(...)`.
+> L5 active exploitation is **RoE-gated** and for lab / authorized targets only.
+> `exetool` runs a tool you have installed and configured; `labauth` probes
+> default credentials non-destructively (single attempt, no lockouts). L6–7
+> (rce + persistence/lateral) remain simulation placeholders behind the same
+> `engine.Plugin` interface — adding a real one is only `r.Add(...)`.
 
 ## Roadmap
 - Real plugins: HTTP fuzz, nuclei-style templates, SQLi/XSS checks, CVE-backed

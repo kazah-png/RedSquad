@@ -40,6 +40,8 @@ type Target struct {
 	Auth          Authorization `json:"auth"`
 	AgentCount    int          `json:"agent_count"`     // agents to spawn for this target
 	MaxLevel      int          `json:"max_level"`       // highest capability level allowed
+	Tool          string       `json:"tool"`            // active tool to invoke (exetool), e.g. msfconsole, hydra, impacket
+	ToolArgs      []string     `json:"tool_args"`        // args for that tool
 }
 
 // Severity of a finding / capability.

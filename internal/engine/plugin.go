@@ -70,11 +70,12 @@ func BuiltinPlugins() *registry {
 	r.Add(&strx{level: 3})
 	r.Add(&elfre{level: 3})
 	r.Add(&cvepath{level: 4})
-	// higher tiers still sim until real exploit plugins land
-	r.Add(&simPlugin{name: "nmap", level: 5})
+	// active exploitation (L5, lab/authorized, RoE-gated)
+	r.Add(&exetool{level: 5})
+	r.Add(&labauth{level: 5})
+	// remaining higher tiers still sim
 	r.Add(&simPlugin{name: "fuzz", level: 4})
 	r.Add(&simPlugin{name: "nuclei", level: 4})
-	r.Add(&simPlugin{name: "exploit", level: 5})
 	r.Add(&simPlugin{name: "rce", level: 6})
 	r.Add(&simPlugin{name: "lateral", level: 7})
 	return r

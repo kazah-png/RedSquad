@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"redsquad/internal/dashboard"
@@ -24,6 +25,8 @@ func main() {
 	demo := flag.Bool("demo", true, "run a demo engagement against a lab target")
 	targetAddr := flag.String("target", "https://lab.local/app", "target address")
 	targetKind := flag.String("kind", "web", "target kind: web|network|binary|service|cloud")
+	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
+	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
 	flag.Parse()
 
@@ -44,6 +47,7 @@ func main() {
 	target := &types.Target{
 		ID: "LAB-1", Name: "operator lab", Kind: types.TargetKind(*targetKind),
 		Addr: *targetAddr, Auth: auth, AgentCount: *agents, MaxLevel: *maxLevel,
+		Tool: *tool, ToolArgs: splitArgs(*toolargs),
 	}
 
 	state := engine.NewState()
@@ -75,4 +79,16 @@ func main() {
 	md := report.Markdown(fs, ag, *targetAddr)
 	_ = os.WriteFile("report.md", []byte(md), 0o644)
 	fmt.Printf("[+] done: %d findings -> report.md (also open the dashboard)\n", len(fs))
+}
+
+// splitArgs splits a comma-separated flag value into non-empty args.
+func splitArgs(s string) []string {
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if strings.TrimSpace(p) != "" {
+			out = append(out, strings.TrimSpace(p))
+		}
+	}
+	return out
 }
