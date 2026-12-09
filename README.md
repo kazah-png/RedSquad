@@ -173,6 +173,14 @@ real vectors only.
 ## Author & credits
 - **Creator & maintainer:** [Kazah (kazah-png)](https://github.com/kazah-png) — concept, architecture and the whole arsenal.
 
+## Contributors
+
+<a href="https://github.com/kazah-png"><img src="https://avatars.githubusercontent.com/u/248962053?v=4" width="48" height="48" title="kazah-png"></a> **kazah-png** — author & sole contributor (every commit in history).
+
+> Note: GitHub's right-hand *Contributors* widget can lag a few minutes on a
+> brand-new repo before its stats job renders. The API already attributes every
+> commit to `kazah-png`.
+
 This project is not affiliated with, endorsed by, or connected to any vendor or
 product whose tooling it may invoke. It is a self-hosted research framework
 intended for authorized testing only.
