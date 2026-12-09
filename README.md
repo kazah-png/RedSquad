@@ -1,8 +1,18 @@
 # redsquad — agentic red-team orchestration framework
 
 [![CI](https://github.com/kazah-png/RedSquad/actions/workflows/build.yml/badge.svg)](https://github.com/kazah-png/RedSquad/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 <p align="center"><img src="assets/logo.png" width="520" alt="redsquad"></p>
+
+---
+
+**Maintainer & architect: [Kazah (kazah-png)](https://github.com/kazah-png)**.
+New here? Read [CONTRIBUTING](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md) before opening a PR, and see
+[SECURITY](SECURITY.md) for the private vulnerability-reporting path.
+
+---
 
 A modular, agent-based penetration-testing harness. It spawns a squad of
 autonomous agents (default 30) that work a target in **escalating capability
@@ -135,5 +145,12 @@ real vectors only.
 - Multi-target, multi-kind engagements in one dashboard. (**done** `RunMany`)
 - RE depth: PE imports/exports/strings, then cross-platform (ELF, Mach-O). (**done**)
 
+## Author & credits
+- **Creator & maintainer:** [Kazah (kazah-png)](https://github.com/kazah-png) — concept, architecture and the whole arsenal.
+
+This project is not affiliated with, endorsed by, or connected to any vendor or
+product whose tooling it may invoke. It is a self-hosted research framework
+intended for authorized testing only.
+
 ## License
-MIT.
+Distributed under the [MIT License](LICENSE).
