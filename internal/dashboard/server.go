@@ -34,8 +34,20 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/history", s.handleHistory)
+	mux.HandleFunc("/api/findings", s.handleFindings)
 	mux.HandleFunc("/events", s.handleEvents)
 	return mux
+}
+
+// handleFindings returns the full stored finding set (SQLite history).
+func (s *Server) handleFindings(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.store == nil {
+		_, _ = w.Write([]byte(`[]`))
+		return
+	}
+	fs, _ := s.store.Findings()
+	_ = json.NewEncoder(w).Encode(fs)
 }
 
 // handleHistory returns aggregated chart data for the interactive dashboard.

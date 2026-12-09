@@ -4,6 +4,17 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.1] - 2026-12-09
+
+### Added
+- **Campaign metrics in the JSON export**: a `stats` block with `findings`,
+  `bySeverity`, `byTarget`, `byTech` and a per-minute `timeline` — the export
+  is now self-contained analytics.
+- **`GET /api/findings`** dashboard endpoint: returns the full stored finding
+  set from SQLite (raw history for integration/review).
+
+[0.7.1]: https://github.com/kazah-png/RedSquad/compare/v0.7.0...v0.7.1
+
 ## [0.7.0] - 2026-12-09
 
 ### Added
