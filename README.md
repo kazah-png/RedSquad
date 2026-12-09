@@ -54,15 +54,26 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 
 ## Plugins
 `engine.Plugin` is the tool interface (`Name`, `MinLevel`, `Supported`, `Run`).
-Current build ships **simulation plugins** so the UI/report pipeline is fully
-exercised end-to-end. Roadmap: wire real RE (PE/static analysis), web scanners,
-network sweeps and exploit templates behind the same interface.
+**Real arsenal (levels 1–3), working:**
+
+| Plugin | Level | Kind | Does |
+|--------|-------|------|------|
+| `httprobe` | 1 | web | real HTTP(S) GET: status, Server banner, page title |
+| `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
+| `tech-detect` | 2 | web | fingerprints Server / X-Powered-By / cookies |
+| `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
+
+Higher exploit/persistence tiers (L4–7) currently use simulation plugins until
+real templates are wired behind the same interface — the `Plugin` contract stays
+identical so adding a tool is only `r.Add(...)`.
 
 ## Roadmap
-- Real plugins: PE/RE (reuse static analysis tools), HTTP fuzz, port/nuclei, exploit templates, CVE-backed checks.
+- Real plugins: HTTP fuzz, nuclei-style templates, SQLi/XSS checks, CVE-backed
+  matching, exploit templates behind `engine.Plugin`.
 - Per-agent concurrency tuning, retries, and stealth pacing.
 - Persistent findings DB + trend/escalation charts.
 - Multi-target, multi-kind engagements in one dashboard.
+- RE depth: PE imports/exports/strings, then cross-platform (ELF, Mach-O).
 
 ## License
 MIT.

@@ -23,38 +23,45 @@ func (a *Agent) run(ctx context.Context, state *State) {
 		Message: "agent " + a.ID + " online"}, nil)
 
 	lvl := 1
+	seen := map[string]bool{}
 	for lvl <= a.target.MaxLevel {
 		if err := ctx.Err(); err != nil {
 			return
 		}
 		plugins := a.reg.AtLevel(lvl)
 		a.send(types.Event{Kind: "level", Level: lvl, Target: a.target.Addr,
-			Message: fmt.Sprintf("agent %s at capability level %d (%d tools)", a.ID, lvl, len(plugins))}, nil)
+			Message: fmt.Sprintf("agent %s at capability level %d", a.ID, lvl)}, nil)
 
-		if len(plugins) > 0 {
-			p := plugins[(time.Now().UnixNano()+int64(len(a.ID)))%int64(len(plugins))]
-			if p.Supported(a.target.Kind) {
-				ev := func(e types.Event) {
-					e.AgentID = a.ID
-					e.Level = lvl
-					e.Target = a.target.Addr
-					a.send(e, nil)
+		// run every tool unlocked at this level (deduplicated), if it supports
+		// this target kind.
+		for _, p := range plugins {
+			if seen[p.Name()] {
+				continue
+			}
+			seen[p.Name()] = true
+			if !p.Supported(a.target.Kind) {
+				continue
+			}
+			ev := func(e types.Event) {
+				e.AgentID = a.ID
+				e.Level = lvl
+				e.Target = a.target.Addr
+				a.send(e, nil)
+			}
+			res, _ := p.Run(ctx, a.target, ev)
+			if res != nil {
+				f := &types.Finding{
+					ID: a.ID + "-" + fmt.Sprint(time.Now().UnixNano()),
+					AgentID: a.ID, Level: lvl, Title: res.Title,
+					Detail: res.Detail, Severity: res.Severity,
+					Tech: res.Tech, Evidence: res.Evidence, At: time.Now(),
 				}
-				res, _ := p.Run(ctx, a.target, ev)
-				if res != nil {
-					f := &types.Finding{
-						ID: a.ID + "-" + fmt.Sprint(time.Now().UnixNano()),
-						AgentID: a.ID, Level: lvl, Title: res.Title,
-						Detail: res.Detail, Severity: res.Severity,
-						Tech: res.Tech, Evidence: res.Evidence, At: time.Now(),
-					}
-					// respect RoE max severity
-					if res.Severity.Rank() <= a.target.Auth.MaxSeverity.Rank() {
-						state.AddFinding(f)
-						a.send(types.Event{Kind: "finding", Level: lvl, Target: a.target.Addr,
-							Message: "[" + string(res.Severity) + "] " + res.Title,
-							Sev: res.Severity}, f)
-					}
+				// respect RoE max severity
+				if res.Severity.Rank() <= a.target.Auth.MaxSeverity.Rank() {
+					state.AddFinding(f)
+					a.send(types.Event{Kind: "finding", Level: lvl, Target: a.target.Addr,
+						Message: "[" + string(res.Severity) + "] " + res.Title,
+						Sev: res.Severity}, f)
 				}
 			}
 		}

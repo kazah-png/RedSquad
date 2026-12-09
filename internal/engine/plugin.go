@@ -59,15 +59,19 @@ func (r *registry) Get(name string) (Plugin, bool) {
 // BuiltinPlugins returns the default plugin set.
 func BuiltinPlugins() *registry {
 	r := newRegistry()
-	r.Add(&simPlugin{name: "portscan", level: 1}) // placeholder; real implementations come next
-	r.Add(&simPlugin{name: "httprobe", level: 1})
-	r.Add(&simPlugin{name: "dns", level: 1})
+	// real arsenal (levels 1..3)
+	r.Add(&httpProbe{level: 1})
+	r.Add(&portScan{level: 1})
+	r.Add(&techDetect{level: 2})
+	r.Add(&revPe{level: 3})
+	// higher tiers still sim until real exploit plugins land
 	r.Add(&simPlugin{name: "dirb", level: 2})
-	r.Add(&simPlugin{name: "nmap", level: 2})
+	r.Add(&simPlugin{name: "nmap", level: 5})
 	r.Add(&simPlugin{name: "fuzz", level: 4})
 	r.Add(&simPlugin{name: "nuclei", level: 4})
 	r.Add(&simPlugin{name: "exploit", level: 5})
-	r.Add(&simPlugin{name: "revpe", level: 3}) // static RE of binaries (stub)
+	r.Add(&simPlugin{name: "rce", level: 6})
+	r.Add(&simPlugin{name: "lateral", level: 7})
 	return r
 }
 
@@ -80,7 +84,9 @@ type simPlugin struct {
 
 func (p *simPlugin) Name() string    { return p.name }
 func (p *simPlugin) MinLevel() int   { return p.level }
-func (p *simPlugin) Supported(k types.TargetKind) bool { return true }
+// sim plugins are placeholders for web/webapp tiers only; other target kinds
+// use the real arsenal (revpe for binaries, portscan for network).
+func (p *simPlugin) Supported(k types.TargetKind) bool { return k == types.KindWeb }
 
 func (p *simPlugin) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
 	time.Sleep(60 * time.Millisecond)
