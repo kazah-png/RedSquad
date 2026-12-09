@@ -56,20 +56,28 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 
 ## Plugins
 `engine.Plugin` is the tool interface (`Name`, `MinLevel`, `Supported`, `Run`).
-**Real arsenal (levels 1–3), working:**
+**Real arsenal (levels 1–5), working:**
 
 | Plugin | Level | Kind | Does |
 |--------|-------|------|------|
 | `httprobe` | 1 | web | real HTTP(S) GET: status, Server banner, page title |
 | `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
+| `hashes` | 1 | binary | file integrity hashes (md5/sha1/sha256, IOC) |
+| `dnsrec` | 1 | network/web | DNS A/AAAA/MX/TXT/CNAME + subdomain probe |
 | `tech-detect` | 2 | web | fingerprints Server / X-Powered-By / cookies |
+| `cookiecheck` | 2 | web | cookie flags audit (Secure/HttpOnly/SameSite) |
 | `dirb` | 2 | web | real path enumeration (wordlist, 2xx/3xx) |
 | `secheaders` | 3 | web | security headers / cookie flags audit |
+| `methodcheck` | 3 | web | HTTP method audit (TRACE/PUT/DELETE risk) |
+| `corscheck` | 3 | web | CORS misconfig audit (ACAO reflection) |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
-| `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports**, sensitive APIs (lab) |
+| `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports** (lab) |
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
-| `elfre` | 3 | binary | cross-platform ELF header parse (Linux/BSD/hobbyOS) |
+| `elfre` | 3 | binary | cross-platform ELF header parse |
+| `machore` | 3 | binary | cross-platform Mach-O header parse |
 | `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
+| `exportpe` | 4 | binary | PE export table (DLL/driver functions) |
+| `sections` | 4 | binary | PE section layout (name@va size) |
 | `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
 | `labauth` | 5 | network | non-destructive default-credential probe (lab) |
 

@@ -207,7 +207,7 @@ func (p *revPe) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*
 		return &Result{Title: "revpe", Detail: "truncated PE header (e_lfanew out of bounds)", Severity: types.SevInfo, Tech: "revpe"}, nil
 	}
 	if !(hd[peOff] == 'P' && hd[peOff+1] == 'E') {
-		return &Result{Title: "revpe", Detail: "bad PE signature @0x" + hex(peOff), Severity: types.SevInfo, Tech: "revpe"}, nil
+		return &Result{Title: "revpe", Detail: "bad PE signature @0x" + hexstr(peOff), Severity: types.SevInfo, Tech: "revpe"}, nil
 	}
 	machine := u16(hd, peOff+4)
 	nsec := int(u16(hd, peOff+6))
@@ -223,6 +223,6 @@ func (p *revPe) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*
 }
 
 func min(a, b int) int { if a < b { return a }; return b }
-func hex(v int) string { return fmt.Sprintf("%X", v) }
+func hexstr(v int) string { return fmt.Sprintf("%X", v) }
 func u16(b []byte, o int) uint16 { return uint16(b[o]) | uint16(b[o+1])<<8 }
 func u32(b []byte, o int) uint32 { return uint32(b[o]) | uint32(b[o+1])<<8 | uint32(b[o+2])<<16 | uint32(b[o+3])<<24 }
