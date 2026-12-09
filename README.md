@@ -94,6 +94,8 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `secheaders` | 3 | web | security headers / cookie flags audit |
 | `methodcheck` | 3 | web | HTTP method audit (TRACE/PUT/DELETE risk) |
 | `corscheck` | 3 | web | CORS misconfig audit (ACAO reflection) |
+| `banners` | 3 | network/service | real banner grab + service fingerprint (SSH/FTP/SMTP/Redis/MySQL…) |
+| `tlsinfo` | 3 | network/service | TLS handshake: version + cert capture (expired/self-signed flags) |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
 | `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports** (lab) |
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
@@ -124,8 +126,9 @@ real vectors only.
 
 ## Roadmap
 - Real plugins — **done**: everything from recon to L7 exploitation;
-  HTTP fuzz + nuclei-style CVE templates (L4) shipped. Next: per-agent tuning,
-  retries, protocol-aware modules (SMTP/SSH/Redis banner + handshake).
+  HTTP fuzz + nuclei-style CVE templates (L4), plus protocol-aware banner/TLS
+  grab (L3) all shipped. Next: per-agent concurrency tuning, retries, stealth
+  pacing profiles.
 - Per-agent concurrency tuning, retries, and stealth pacing.
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).

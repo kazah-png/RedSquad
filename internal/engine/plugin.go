@@ -103,6 +103,8 @@ func BuiltinPlugins() *registry {
 	r.Add(&elfre{level: 3})
 	r.Add(&machore{level: 3})
 	r.Add(&corscheck{level: 3})
+	r.Add(&banners{level: 3})
+	r.Add(&tlsinfo{level: 3})
 	r.Add(&cvepath{level: 4})
 	r.Add(&exportpe{level: 4})
 	r.Add(&sections{level: 4})
