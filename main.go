@@ -29,7 +29,8 @@ func main() {
 	targetKind := flag.String("kind", "web", "target kind (single): web|network|binary|service|cloud")
 	targets := flag.String("targets", "", "comma-separated multiple targets (multi-target mode)")
 	kinds := flag.String("kinds", "", "comma-separated kinds, parallel to -targets")
-	pacing := flag.Int("pacing", 0, "ms delay between agent actions (stealth)")
+	pacing := flag.Int("pacing", 0, "ms extra delay between agent actions")
+	profile := flag.String("profile", "default", "pacing profile: default|fast|stealth")
 	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
@@ -46,7 +47,10 @@ func main() {
 		return
 	}
 
-	engine.Pacing = time.Duration(*pacing) * time.Millisecond
+	if _, err := engine.SetPacing(*profile, time.Duration(*pacing)*time.Millisecond); err != nil {
+		fmt.Println("err: " + err.Error())
+		os.Exit(1)
+	}
 
 	// Authorization / rules of engagement — required for any target. When a
 	// campaign file (-config) is given it owns the RoE + target list; otherwise
@@ -61,6 +65,22 @@ func main() {
 		if cfg.Timeout != "" {
 			if d, e := time.ParseDuration(cfg.Timeout); e == nil {
 				timeout = &d
+			}
+		}
+		if cfg.Profile != "" || cfg.Pacing != "" {
+			name := cfg.Profile
+			if name == "" {
+				name = "default"
+			}
+			var extra time.Duration
+			if cfg.Pacing != "" {
+				if d, e := time.ParseDuration(cfg.Pacing); e == nil {
+					extra = d
+				}
+			}
+			if _, e := engine.SetPacing(name, extra); e != nil {
+				fmt.Println("err: " + e.Error())
+				os.Exit(1)
 			}
 		}
 		auth, err := cfg.Authorization(time.Now())

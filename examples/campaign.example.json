@@ -4,6 +4,8 @@
   "maxseverity": "critical",
   "no_persistence": false,
   "timeout": "45s",
+  "profile": "stealth",
+  "pacing": "200ms",
   "targets": [
     { "addr": "https://lab.corp/app", "kind": "web", "agents": 8, "maxlevel": 7 },
     { "addr": "10.0.0.5", "kind": "network", "agents": 4, "maxlevel": 6 },

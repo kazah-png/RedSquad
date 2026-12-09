@@ -82,6 +82,8 @@ reuse it instead of typing flags:
   "maxseverity": "critical",
   "no_persistence": false,
   "timeout": "45s",
+  "profile": "stealth",
+  "pacing": "200ms",
   "targets": [
     { "addr": "https://lab.corp/app", "kind": "web", "agents": 8, "maxlevel": 7 },
     { "addr": "10.0.0.5", "kind": "network", "agents": 4, "maxlevel": 6, "tool": "hydra", "toolargs": ["-L", "u.txt"] }
@@ -92,8 +94,10 @@ Run it with `./redsquad -config campaign.json`. The campaign RoE unlocks real
 behaviour: `maxseverity: critical` lets `sqli`/`rce` surface critical findings,
 and `no_persistence: false` lets the L7 `lateral`/`persistence` modules run
 (vector mapping only). See [`examples/campaign.example.json`](examples/campaign.example.json).
-Without `-config`, single/multi-target runs use `-owner`, `-maxsev` and
-`-no-persistence` flags.
+Without `-config`, single/multi-target runs use `-owner`, `-maxsev`,
+`-no-persistence` and `-profile` (`default|fast|stealth`) flags.
+Stealth pacing adds a large jitter ceiling and plugin retries with backoff;
+`fast` drops retries and most delay for quick, noisy scans.
 
 ## Architecture
 ```
@@ -161,9 +165,9 @@ real vectors only.
 ## Roadmap
 - Real plugins — **done**: everything from recon to L7 exploitation;
   HTTP fuzz + nuclei-style CVE templates (L4), plus protocol-aware banner/TLS
-  grab (L3) all shipped. Next: per-agent concurrency tuning, retries, stealth
-  pacing profiles.
-- Per-agent concurrency tuning, retries, and stealth pacing.
+  grab (L3) all shipped.
+- **Pacing profiles + retry backoff — done** (`-profile` default|fast|stealth,
+  per-campaign `profile`/`pacing`).
 - **Reusable campaign config (`-config`) — done** (RoE + target list JSON).
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).
@@ -172,14 +176,6 @@ real vectors only.
 
 ## Author & credits
 - **Creator & maintainer:** [Kazah (kazah-png)](https://github.com/kazah-png) — concept, architecture and the whole arsenal.
-
-## Contributors
-
-<a href="https://github.com/kazah-png"><img src="https://avatars.githubusercontent.com/u/248962053?v=4" width="48" height="48" title="kazah-png"></a> **kazah-png** — author & sole contributor (every commit in history).
-
-> Note: GitHub's right-hand *Contributors* widget can lag a few minutes on a
-> brand-new repo before its stats job renders. The API already attributes every
-> commit to `kazah-png`.
 
 This project is not affiliated with, endorsed by, or connected to any vendor or
 product whose tooling it may invoke. It is a self-hosted research framework

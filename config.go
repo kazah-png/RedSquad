@@ -34,6 +34,8 @@ type Config struct {
 	Start         string      `json:"start,omitempty"` // RFC3339
 	End           string      `json:"end,omitempty"`   // RFC3339
 	Timeout       string      `json:"timeout,omitempty"`
+	Profile       string      `json:"profile,omitempty"` // default|fast|stealth
+	Pacing        string      `json:"pacing,omitempty"`  // extra fixed delay, e.g. "200ms"
 	Targets       []cfgTarget `json:"targets"`
 }
 

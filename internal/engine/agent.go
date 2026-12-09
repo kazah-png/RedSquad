@@ -7,10 +7,6 @@ import (
 	"time"
 )
 
-// Pacing adds a per-action delay (+ a variable jitter) across agents so a
-// large squad does not hammer a lab target. Set it (ms) via --pacing.
-var Pacing time.Duration
-
 // Agent is one autonomous worker. It steps up capability levels 1..MaxLevel,
 // runs the plugins available at each level, and reports findings.
 type Agent struct {
@@ -26,6 +22,7 @@ func (a *Agent) run(ctx context.Context, state *State) {
 	a.send(types.Event{Kind: "start", Level: a.Level, Target: a.target.Addr,
 		Message: "agent " + a.ID + " online"}, nil)
 
+	prof := ActiveProfile()
 	lvl := 1
 	seen := map[string]bool{}
 	for lvl <= a.target.MaxLevel {
@@ -52,7 +49,7 @@ func (a *Agent) run(ctx context.Context, state *State) {
 				e.Target = a.target.Addr
 				a.send(e, nil)
 			}
-			res, _ := p.Run(ctx, a.target, ev)
+			res, _ := runWithRetry(ctx, p, a.target, ev, prof)
 			if res != nil {
 				f := &types.Finding{
 					ID:      a.ID + "-" + fmt.Sprint(time.Now().UnixNano()),
@@ -69,9 +66,7 @@ func (a *Agent) run(ctx context.Context, state *State) {
 				}
 			}
 		}
-		d := 150*time.Millisecond + Pacing
-		d += time.Duration(time.Now().UnixNano()&0x7f) * time.Millisecond // jitter
-		time.Sleep(d)
+		time.Sleep(prof.nextDelay())
 		lvl++
 	}
 
