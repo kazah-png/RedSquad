@@ -118,8 +118,11 @@ web/index.html          dashboard (vanilla JS, EventSource, Chart.js)
 
 ## Authorization (RoE) model
 `types.Authorization` requires: owner, in-scope targets, expiry, and caps max
-severity / persistence. `Orchestrator.Run` refuses any target without a valid
-authorization. Persistence/lateral are disabled by default (`NoPersistence`).
+severity / persistence. `Orchestrator.Run`/`RunMany` refuses any target that is
+**not proven to sit inside the declared `Scope`** (URL/host, parent-domain,
+CIDR or exact IP) — a valid window alone is never enough. This scope test
+happens per target before a single agent acts. Persistence/lateral are disabled
+by default (`NoPersistence`).
 
 ## Plugins
 `engine.Plugin` is the tool interface (`Name`, `MinLevel`, `Supported`, `Run`).

@@ -21,7 +21,7 @@ import (
 )
 
 // Version is the semantic version of the build.
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -104,9 +104,13 @@ func main() {
 			fmt.Println("err: " + err.Error())
 			os.Exit(1)
 		}
+		scope := []string{*targetAddr}
+		if ts := splitArgs(*targets); len(ts) > 0 {
+			scope = ts // multi-target mode auto-scopes the named targets
+		}
 		auth := types.Authorization{
 			Owner:         *owner,
-			Scope:         []string{*targetAddr},
+			Scope:         scope,
 			Start:         time.Now().Add(-time.Minute),
 			End:           time.Now().Add(2 * time.Hour),
 			MaxSeverity:   sev,

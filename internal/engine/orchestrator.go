@@ -28,10 +28,15 @@ func (o *Orchestrator) agentID() string {
 	return fmt.Sprintf("A%02d", o.next)
 }
 
-// valid returns a RoE refusal message, or "" if the target is authorized.
+// valid returns a RoE refusal message, or "" if the target is authorized. It
+// proves both the authorization window AND that the address sits inside the
+// declared scope — a valid window alone is never enough.
 func valid(t *types.Target) string {
 	if !t.Auth.Valid() {
 		return fmt.Sprintf("target %s is not authorized (missing/expired RoE); refusing all agents", t.ID)
+	}
+	if !InScope(t.Addr, t.Auth.Scope) {
+		return fmt.Sprintf("target %s (%s) is OUTSIDE declared scope; refusing all agents", t.ID, t.Addr)
 	}
 	return ""
 }
