@@ -29,7 +29,13 @@ func main() {
 	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
+	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	flag.Parse()
+
+	if *list {
+		fmt.Print(engine.Catalog(engine.BuiltinPlugins()))
+		return
+	}
 
 	engine.Pacing = time.Duration(*pacing) * time.Millisecond
 

@@ -3,6 +3,10 @@ package engine
 
 import (
 	"context"
+	"fmt"
+	"sort"
+	"strings"
+
 	"redsquad/internal/types"
 	"time"
 )
@@ -54,6 +58,31 @@ func (r *registry) AtLevel(level int) []Plugin {
 func (r *registry) Get(name string) (Plugin, bool) {
 	p, ok := r.byName[name]
 	return p, ok
+}
+
+// List returns all registered plugins, sorted by level then name.
+func (r *registry) List() []Plugin {
+	ps := make([]Plugin, 0, len(r.byName))
+	for _, p := range r.byName {
+		ps = append(ps, p)
+	}
+	sort.Slice(ps, func(i, j int) bool {
+		if ps[i].MinLevel() != ps[j].MinLevel() {
+			return ps[i].MinLevel() < ps[j].MinLevel()
+		}
+		return ps[i].Name() < ps[j].Name()
+	})
+	return ps
+}
+
+// Catalog returns a human-readable arsenal listing.
+func Catalog(reg *registry) string {
+	var b strings.Builder
+	b.WriteString("redsquad arsenal\n")
+	for _, p := range reg.List() {
+		b.WriteString(fmt.Sprintf("  L%d  %-12s supported:\n", p.MinLevel(), p.Name()))
+	}
+	return b.String()
 }
 
 // BuiltinPlugins returns the default plugin set.
