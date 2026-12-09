@@ -142,6 +142,7 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
 | `fuzz` | 4 | web | real HTTP path/method fuzzer (embedded wordlist, status flags) |
 | `templates` | 4 | web | mini nuclei-style CVE signature matching (path + keyword) |
+| `binmeta` | 4 | binary | entropy (whole + per-section), packer fingerprint, overlay detect |
 | `exportpe` | 4 | binary | PE export table (DLL/driver functions) |
 | `sections` | 4 | binary | PE section layout (name@va size) |
 | `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
@@ -168,6 +169,8 @@ real vectors only.
   grab (L3) all shipped.
 - **Pacing profiles + retry backoff — done** (`-profile` default|fast|stealth,
   per-campaign `profile`/`pacing`).
+- **Deep binary RE — done** (binmeta entropy/packer/overlay + full PE/ELF
+  Mach-O parsing).
 - **Reusable campaign config (`-config`) — done** (RoE + target list JSON).
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).

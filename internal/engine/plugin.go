@@ -122,5 +122,6 @@ func BuiltinPlugins() *registry {
 	// L4 discovery — real now (no placeholder tiers remain).
 	r.Add(&fuzz{level: 4})
 	r.Add(&templates{level: 4})
+	r.Add(&binmeta{level: 4})
 	return r
 }
