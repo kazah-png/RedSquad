@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redsquad — live engagement</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#131a22;--line:#223;--txt:#dbe4ee;--muted:#7d8a99;--red:#ff5252;--org:#ffab40;--yel:#ffe082;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  header h1{font-size:16px;margin:0;color:#9ff}
+  .stat{font-size:12px;color:var(--muted)} .stat b{color:var(--txt)}
+  main{padding:20px;display:grid;grid-template-columns:1fr 380px;gap:20px}
+  @media(max-width:1000px){main{grid-template-columns:1fr}}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+  .agent{border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center;font-size:11px;background:var(--panel)}
+  .agent.online{border-color:var(--org);color:var(--org)}
+  .agent.done{border-color:#3f9;color:#3f9}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:16px}
+  .panel h2{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+  .log{height:420px;overflow:auto;font-size:11px;line-height:1.6}
+  .log div{padding:2px 4px;border-bottom:1px solid #0e141b}
+  .sev-critical{color:var(--red)} .sev-high{color:#ff8a80} .sev-medium{color:var(--yel)}
+  .sev-low{color:#a5d6a7} .sev-info{color:var(--muted)}
+  .find{font-size:12px;padding:6px 0;border-bottom:1px solid #0e141b}
+  .tag{display:inline-block;padding:1px 6px;border-radius:9px;font-size:10px;margin-right:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>redsquad</h1>
+  <span class="stat">agents <b id="c-online">0</b> online · <b id="c-done">0</b> done</span>
+  <span class="stat">findings <b id="c-find">0</b></span>
+  <span class="stat">stream <b id="stream">open</b></span>
+</header>
+<main>
+  <div>
+    <div class="panel"><h2>Agent grid</h2><div class="grid" id="grid"></div></div>
+    <div class="panel"><h2>Findings</h2><div id="findings"></div></div>
+  </div>
+  <div class="panel"><h2>Live event feed</h2><div class="log" id="log"></div></div>
+</main>
+<script>
+const N = 30; // agents (matches config)
+const grid = document.getElementById('grid');
+for (let i=1;i<=N;i++){ const d=document.createElement('div'); d.className='agent'; d.id='a'+i; d.textContent='A'+i; grid.appendChild(d); }
+
+function setAgent(id,status){ const idx=(id||'').replace('A','0').replace(/^0+/,'')||'';
+  const el=document.getElementById('a'+idx); if(el){ el.className='agent '+ (status||'online'); } }
+
+function addLog(e){ const log=document.getElementById('log'); const d=document.createElement('div');
+  d.className='sev-'+(e.severity||'info');
+  const t=new Date(e.at||Date.now()).toLocaleTimeString();
+  d.textContent=`[${t}] ${e.agentID||'?'} L${e.level||0} ${e.message||e.kind}`;
+  log.prepend(d); if(log.children.length>400) log.lastChild.remove();
+}
+
+function addFinding(f){ const c=document.getElementById('findings'); const d=document.createElement('div');
+  d.className='find';
+  d.innerHTML=`<span class="tag sev-${f.severity}">${f.severity}</span><b>${esc(f.title)}</b> — ${esc(f.detail)} <span class="stat">(${f.agentID} L${f.level})</span>`;
+  c.prepend(d); }
+function esc(s){ return (s||'').toString().replace(/[<>]/g, c=> c==='<'?'&lt;':'>'); }
+
+// snapshot
+fetch('/api/state').then(r=>r.json()).then(s=>{
+  document.getElementById('c-find').textContent=Object.keys(s.findings||{}).length;
+  for(const [id,st] of Object.entries(s.agents||{})){ setAgent(id,st); }
+});
+
+// live stream
+const es = new EventSource('/events');
+es.onopen=()=>document.getElementById('stream').textContent='open';
+es.onerror=()=>document.getElementById('stream').textContent='err';
+es.onmessage=(e)=>{
+  if(!e.data || e.data.startsWith(':')) return;
+  const ev=JSON.parse(e.data);
+  if(ev.kind==='finding'){ addFinding(ev); const n=+document.getElementById('c-find').textContent+1; document.getElementById('c-find').textContent=n; }
+  else if(ev.kind==='start'){ setAgent(ev.agentID,'online'); bump('c-online',1); }
+  else if(ev.kind==='done'){ setAgent(ev.agentID,'done'); bump('c-done',1); }
+  addLog(ev);
+};
+function bump(id,n){ const el=document.getElementById(id); el.textContent=+el.textContent+n; }
+</script>
+</body>
+</html>

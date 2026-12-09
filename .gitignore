@@ -1,0 +1,13 @@
+# build artifacts
+redsquad.exe
+*.exe
+*.obj
+/build/
+
+# generated reports
+report.md
+*.test
+
+# tooling
+.vscode/
+.idea/

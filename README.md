@@ -1,0 +1,68 @@
+# redsquad — agentic red-team orchestration framework
+
+A modular, agent-based penetration-testing harness. It spawns a squad of
+autonomous agents (default 30) that work a target in **escalating capability
+levels** — from basic recon up to advanced exploitation/RE — while a **live
+dashboard** streams every action and a **report generator** turns findings into
+an escalation-ready document.
+
+> ⚠️ **Authorized testing only.** This is a security framework. It enforces a
+> **Rules-of-Engagement gate**: every target must carry a valid `Authorization`
+> (owner, in-scope assets, expiry window, max severity). Targets that are not in
+> scope or not authorized are **refused by every agent**. Run it only against
+> systems you own or are explicitly contracted to test.
+
+## Capability ladder
+| Level | Style | Tools (plugins) |
+|------|-------|-----------------|
+| 1 | recon-basic | portscan, httprobe, dns |
+| 2 | recon-advanced | dirb, subdomain, tech-detect, nmap |
+| 3 | fingerprint | osint, banner-grab, cve-query |
+| 4 | vuln-find | fuzz, sqli, xss, nuclei |
+| 5 | exploit-basic | exploit-template, brute, deserial |
+| 6 | exploit-advanced | rce, chain, privesc-mem |
+| 7 | persistence-lateral | lateral, persistence, evasion |
+
+> Level names/styles are capability labels for the ladder. No agent does
+> anything its RoE forbids (persistence/lateral are capped by the target's
+> authorization and off by default).
+
+## Run it
+```
+go run . --demo
+# open http://localhost:8080
+```
+Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s`.
+
+On finish it writes `report.md`; the dashboard shows the agent grid, live feed,
+and findings in real time (SSE, no external deps).
+
+## Architecture
+```
+main.go                 entrypoint (flags, target, dashboard, run, report)
+internal/types          Target / Authorization (RoE) / Finding / Event / Level
+internal/engine         Plugin registry + Agent loop + Orchestrator + State
+internal/dashboard      HTTP + SSE streaming UI
+internal/report         Markdown report generator
+web/index.html          dashboard (vanilla JS, EventSource)
+```
+
+## Authorization (RoE) model
+`types.Authorization` requires: owner, in-scope targets, expiry, and caps max
+severity / persistence. `Orchestrator.Run` refuses any target without a valid
+authorization. Persistence/lateral are disabled by default (`NoPersistence`).
+
+## Plugins
+`engine.Plugin` is the tool interface (`Name`, `MinLevel`, `Supported`, `Run`).
+Current build ships **simulation plugins** so the UI/report pipeline is fully
+exercised end-to-end. Roadmap: wire real RE (PE/static analysis), web scanners,
+network sweeps and exploit templates behind the same interface.
+
+## Roadmap
+- Real plugins: PE/RE (reuse static analysis tools), HTTP fuzz, port/nuclei, exploit templates, CVE-backed checks.
+- Per-agent concurrency tuning, retries, and stealth pacing.
+- Persistent findings DB + trend/escalation charts.
+- Multi-target, multi-kind engagements in one dashboard.
+
+## License
+MIT.
