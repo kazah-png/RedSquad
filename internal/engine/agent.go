@@ -7,6 +7,10 @@ import (
 	"time"
 )
 
+// Pacing adds a per-action delay (+ a variable jitter) across agents so a
+// large squad does not hammer a lab target. Set it (ms) via --pacing.
+var Pacing time.Duration
+
 // Agent is one autonomous worker. It steps up capability levels 1..MaxLevel,
 // runs the plugins available at each level, and reports findings.
 type Agent struct {
@@ -65,7 +69,9 @@ func (a *Agent) run(ctx context.Context, state *State) {
 				}
 			}
 		}
-		time.Sleep(150 * time.Millisecond)
+		d := 150*time.Millisecond + Pacing
+		d += time.Duration(time.Now().UnixNano()&0x7f) * time.Millisecond // jitter
+		time.Sleep(d)
 		lvl++
 	}
 

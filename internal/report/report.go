@@ -3,6 +3,7 @@ package report
 
 import (
 	"fmt"
+	"html"
 	"sort"
 	"strings"
 	"time"
@@ -60,4 +61,48 @@ func Markdown(fs []*types.Finding, agents map[string]string, target string) stri
 	sb.WriteString("- Confirm scope/authorization before reaching persistence or lateral tiers.\n")
 	sb.WriteString("- This is build/scope specific — rerun after any change.\n")
 	return sb.String()
+}
+
+// HTML renders findings as a dashboard-style HTML page with escalation bars
+// by severity and by agent level. English.
+func HTML(fs []*types.Finding, agents map[string]string, target string) string {
+	sevCount := map[string]int{}
+	lvlCount := map[int]int{}
+	for _, f := range fs {
+		sevCount[string(f.Severity)]++
+		lvlCount[f.Level]++
+	}
+	order := []string{"critical", "high", "medium", "low", "info"}
+	var bar strings.Builder
+	for _, s := range order {
+		n := sevCount[s]
+		dark := map[string]string{"critical": "#e53935", "high": "#ff7043", "medium": "#ffd54f", "low": "#81c784", "info": "#4fc3f7"}[s]
+		bar.WriteString(fmt.Sprintf("<div style='margin:4px 0'><b>%s</b> (%d)", s, n))
+		bar.WriteString(fmt.Sprintf("<div style='height:14px;background:#eee;border-radius:4px'>"+
+			"<div style='width:%d%%;height:14px;background:%s;border-radius:4px'></div></div></div>", pct(n, len(fs)), dark))
+	}
+
+	var list strings.Builder
+	for _, f := range fs {
+		list.WriteString(fmt.Sprintf("<li><span style='color:#b00'>%s</span> <b>%s</b> — %s <small>(%s, L%d)</small></li>",
+			html.EscapeString(string(f.Severity)), html.EscapeString(f.Title),
+			html.EscapeString(f.Detail), html.EscapeString(f.AgentID), f.Level))
+	}
+
+	return fmt.Sprintf(`<!DOCTYPE html><html><head><meta charset='utf-8'><title>redsquad report</title></head>`+
+		`<body style='font-family:ui-monospace,monospace;max-width:820px;margin:30px auto;color:#222'>`+
+		`<h2>Engagement report — %s</h2><p>%d findings across %d agents.</p>`+
+		`<h3>Severity</h3>%s<h3>Findings</h3><ol>%s</ol></body></html>`,
+		html.EscapeString(target), len(fs), len(agents), bar.String(), list.String())
+}
+
+func pct(n, total int) int {
+	if total == 0 {
+		return 0
+	}
+	p := n * 100 / total
+	if p > 100 {
+		p = 100
+	}
+	return p
 }

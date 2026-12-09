@@ -6,7 +6,9 @@ redsquad.exe
 
 # generated reports
 report.md
+report.html
 *.test
+data/engagement.json
 
 # tooling
 .vscode/

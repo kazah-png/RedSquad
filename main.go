@@ -25,10 +25,13 @@ func main() {
 	demo := flag.Bool("demo", true, "run a demo engagement against a lab target")
 	targetAddr := flag.String("target", "https://lab.local/app", "target address")
 	targetKind := flag.String("kind", "web", "target kind: web|network|binary|service|cloud")
+	pacing := flag.Int("pacing", 0, "ms delay between agent actions (stealth)")
 	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
 	flag.Parse()
+
+	engine.Pacing = time.Duration(*pacing) * time.Millisecond
 
 	// Authorization / rules of engagement — required for any target.
 	auth := types.Authorization{
@@ -78,7 +81,9 @@ func main() {
 	fs, ag, _ := state.Snapshot()
 	md := report.Markdown(fs, ag, *targetAddr)
 	_ = os.WriteFile("report.md", []byte(md), 0o644)
-	fmt.Printf("[+] done: %d findings -> report.md (also open the dashboard)\n", len(fs))
+	_ = state.Save("data/engagement.json")
+	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, *targetAddr)), 0o644)
+	fmt.Printf("[+] done: %d findings -> report.md / report.html / data/engagement.json\n", len(fs))
 }
 
 // splitArgs splits a comma-separated flag value into non-empty args.

@@ -32,10 +32,12 @@ an escalation-ready document.
 go run . --demo
 # open http://localhost:8080
 ```
-Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s`.
+Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s --pacing <ms> --tool <exe> --toolargs a,b,c`.
 
-On finish it writes `report.md`; the dashboard shows the agent grid, live feed,
-and findings in real time (SSE, no external deps).
+On finish it writes `report.md`, a visual `report.html` (severity escalation bars)
+and `data/engagement.json`; the live dashboard streams agents/grid/findings (SSE, no external deps).
+`--pacing` adds a stealth delay + jitter between agent actions. Active tools
+are configured via `--tool`/`--toolargs` (see `templates/README.md`).
 
 ## Architecture
 ```

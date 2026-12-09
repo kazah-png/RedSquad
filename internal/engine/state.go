@@ -1,7 +1,10 @@
 package engine
 
 import (
+	"encoding/json"
+	"os"
 	"sync"
+
 	"redsquad/internal/types"
 )
 
@@ -45,6 +48,21 @@ func (s *State) Push(e types.Event) {
 
 // Events returns the read channel for streaming (dashboard).
 func (s *State) Events() <-chan types.Event { return s.events }
+
+// Save persists findings + agents to a JSON file (e.g. data/engagement.json).
+func (s *State) Save(path string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	payload := struct {
+		Findings []*types.Finding  `json:"findings"`
+		Agents   map[string]string `json:"agents"`
+	}{Findings: s.findings, Agents: s.agents}
+	b, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, b, 0o644)
+}
 
 // Snapshot is a point-in-time copy for REST/polling.
 func (s *State) Snapshot() ([]*types.Finding, map[string]string, int) {
