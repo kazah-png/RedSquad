@@ -154,6 +154,7 @@ by default (`NoPersistence`).
 | `sshhand` | 3 | network/service | SSH handshake: banner + KEX/host-key algorithms |
 | `smtpchk` | 3 | network/service | SMTP greeting + EHLO caps + STARTTLS presence |
 | `webmeta` | 3 | web | robots.txt / security.txt / sitemap / crossdomain scrape |
+| `protoscan` | 3 | network/service | identify unknown services (SSH/FTP/SMTP/Redis/HTTP/MySQL…) |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
 | `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports** (lab) |
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |

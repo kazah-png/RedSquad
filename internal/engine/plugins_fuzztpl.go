@@ -111,6 +111,12 @@ var cveTemplates = []tpl{
 	{"CVE-2023-35078", "/mifs/user/rpc/ping", []string{"mifs"}, types.SevCritical},
 	{"CVE-2021-21972", "/ui/vropspluginui/rest/services/updateProxy", []string{"vrops", "vmware"}, types.SevCritical},
 	{"CVE-2020-14882", "/console/css/%252e%252e%252fconsole.portal", []string{"console.portal", "weblogic"}, types.SevCritical},
+	{"CVE-2022-1388", "/mgmt/tm/util/bash", []string{"F5", "tmutil"}, types.SevCritical},
+	{"CVE-2021-44228", "/", []string{"log4j", "${jndi"}, types.SevCritical},
+	{"CVE-2023-25157", "/", []string{"geojson", "wpa"}, types.SevCritical},
+	{"CVE-2022-41040", "/autodiscover/autodiscover.json", []string{"autodiscover", "exchange"}, types.SevCritical},
+	{"CVE-2021-26084", "/pages/doenterpagevariables.action", []string{"confluence"}, types.SevCritical},
+	{"CVE-2022-22947", "/actuator/gateway/routes", []string{"spring"}, types.SevCritical},
 }
 
 func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {

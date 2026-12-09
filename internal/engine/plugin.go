@@ -112,6 +112,7 @@ func BuiltinPlugins() *registry {
 	r.Add(&sshhand{level: 3})
 	r.Add(&smtpchk{level: 3})
 	r.Add(&webmeta{level: 3})
+	r.Add(&protoscan{level: 3})
 	r.Add(&cvepath{level: 4})
 	r.Add(&exportpe{level: 4})
 	r.Add(&peimports{level: 4})

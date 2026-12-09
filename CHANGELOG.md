@@ -4,6 +4,20 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.5] - 2026-12-09
+
+### Added
+- **`protoscan`** (L3, network/service): identifies unknown services on any TCP
+  port by sending a battery of protocol greetings/probes (SSH, FTP, SMTP,
+  MySQL/Postgres, Redis, HTTP, ident).
+- `templates`: CVE signature set extended (CVE-2022-1388, 41040, 26084,
+  22947, 44228 variants…).
+
+### Tests
+- protoscan over a live listener (Redis `PING`→`+PONG`).
+
+[0.7.5]: https://github.com/kazah-png/RedSquad/compare/v0.7.4...v0.7.5
+
 ## [0.7.4] - 2026-12-09
 
 ### Security
