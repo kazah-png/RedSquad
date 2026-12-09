@@ -20,6 +20,9 @@ import (
 	"redsquad/internal/types"
 )
 
+// Version is the semantic version of the build.
+const Version = "0.4.0"
+
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
 	agents := flag.Int("agents", 30, "number of agents to spawn")
@@ -41,8 +44,13 @@ func main() {
 	noPersistence := flag.Bool("no-persistence", true, "RoE: forbid persistence/lateral (L7 refuses unless false)")
 	exportPrefix := flag.String("export", "", "write consolidated findings to <prefix>.json and <prefix>.csv (from SQLite history)")
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
+	version := flag.Bool("version", false, "print build version and exit")
 	flag.Parse()
 
+	if *version {
+		fmt.Printf("redsquad %s\n", Version)
+		return
+	}
 	if *list {
 		fmt.Print(engine.Catalog(engine.BuiltinPlugins()))
 		return

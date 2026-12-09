@@ -70,7 +70,10 @@ report (`report.md` / `report.html`) covering every objective.
 On finish it writes `report.md`, a visual `report.html` (severity escalation bars)
 and `data/engagement.json`; the live dashboard streams agents/grid/findings (SSE, no external deps).
 Use `-export <prefix>` to also write a consolidated `<prefix>.json` + `<prefix>.csv`
-of all findings from the SQLite history for ingestion into other tooling.
+of all findings from the SQLite history for ingestion into other tooling. The
+Markdown report includes a severity **summary** line first, the dashboard has
+severity + search **filters** on the Findings panel, and `-version` prints the
+build (`0.4.0`).
 `--pacing` adds a stealth delay + jitter between agent actions. Active tools
 are configured via `--tool`/`--toolargs`.
 

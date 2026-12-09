@@ -45,7 +45,17 @@
       </div>
     </div>
     <div class="panel"><h2>Agent grid</h2><div class="grid" id="grid"></div></div>
-    <div class="panel"><h2>Findings</h2><div id="findings"></div></div>
+    <div class="panel"><h2>Findings</h2>
+      <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+        <select id="f-sev" style="background:#0b0f14;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 6px">
+          <option value="">all severities</option>
+          <option>critical</option><option>high</option><option>medium</option>
+          <option>low</option><option>info</option>
+        </select>
+        <input id="f-q" placeholder="search title/tech…" style="background:#0b0f14;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 8px;flex:1;min-width:140px">
+      </div>
+      <div id="findings"></div>
+    </div>
   </div>
   <div class="panel"><h2>Live event feed</h2><div class="log" id="log"></div></div>
 </main>
@@ -65,8 +75,20 @@ function addLog(e){ const log=document.getElementById('log'); const d=document.c
 
 function addFinding(f){ const c=document.getElementById('findings'); const d=document.createElement('div');
   d.className='find';
+  d.dataset.sev=f.severity||'info'; d.dataset.q=(esc(f.title)+' '+esc(f.tech||'')).toLowerCase();
   d.innerHTML=`<span class="tag sev-${f.severity}">${f.severity}</span><b>${esc(f.title)}</b> — ${esc(f.detail)} <span class="stat">(${f.agentID} L${f.level})</span>`;
-  c.prepend(d); }
+  c.prepend(d); applyFilters(); }
+function applyFilters(){
+  const sev=document.getElementById('f-sev').value;
+  const q=document.getElementById('f-q').value.trim().toLowerCase();
+  document.querySelectorAll('#findings .find').forEach(el=>{
+    const okSev=!sev || el.dataset.sev===sev;
+    const okQ=!q || el.dataset.q.includes(q);
+    el.style.display=(okSev&&okQ)?'':'none';
+  });
+}
+document.getElementById('f-sev').addEventListener('change',applyFilters);
+document.getElementById('f-q').addEventListener('input',applyFilters);
 function esc(s){ return (s||'').toString().replace(/[<>]/g, c=> c==='<'?'&lt;':'>'); }
 
 // snapshot

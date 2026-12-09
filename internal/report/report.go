@@ -17,6 +17,7 @@ func Markdown(fs []*types.Finding, agents map[string]string, target string) stri
 	var sb strings.Builder
 	sb.WriteString(fmt.Sprintf("# Engagement report — %s\n\n", target))
 	sb.WriteString(fmt.Sprintf("Generated: %s\n\n", time.Now().UTC().Format(time.RFC3339)))
+	sb.WriteString(summaryLine(fs))
 
 	// severity buckets
 	buckets := []types.Severity{
@@ -94,6 +95,25 @@ func HTML(fs []*types.Finding, agents map[string]string, target string) string {
 		`<h2>Engagement report — %s</h2><p>%d findings across %d agents.</p>`+
 		`<h3>Severity</h3>%s<h3>Findings</h3><ol>%s</ol></body></html>`,
 		html.EscapeString(target), len(fs), len(agents), bar.String(), list.String())
+}
+
+// summaryLine returns a compact Markdown summary of findings by severity.
+func summaryLine(fs []*types.Finding) string {
+	cnt := map[types.Severity]int{}
+	order := []types.Severity{types.SevCritical, types.SevHigh, types.SevMedium, types.SevLow, types.SevInfo}
+	for _, f := range fs {
+		cnt[f.Severity]++
+	}
+	var b strings.Builder
+	b.WriteString("**Summary:** ")
+	b.WriteString(fmt.Sprintf("%d finding(s)", len(fs)))
+	for _, s := range order {
+		if cnt[s] > 0 {
+			b.WriteString(fmt.Sprintf(", %d %s", cnt[s], s))
+		}
+	}
+	b.WriteString(".\n\n")
+	return b.String()
 }
 
 func pct(n, total int) int {
