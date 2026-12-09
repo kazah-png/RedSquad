@@ -20,6 +20,8 @@ func TestInScope(t *testing.T) {
 		{"http://10.0.1.55/x", []string{"10.0.0.0/24"}, false}, // outside CIDR
 		{"http://other.corp/x", []string{"lab.corp"}, false},
 		{"10.0.0.9", []string{"10.0.0.5"}, false},
+		{"C:/lab/mir4/Mir4S.exe", []string{"C:/lab/mir4/Mir4S.exe"}, true},
+		{"D:/other/game.exe", []string{"C:/lab/mir4/Mir4S.exe"}, false},
 	}
 	for _, c := range cases {
 		if got := InScope(c.addr, c.scope); got != c.want {

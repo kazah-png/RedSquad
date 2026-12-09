@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to **redsquad** are documented here.
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
+[`semver`](https://semver.org/).
+
+## [0.6.0] - 2026-12-09
+
+### Added
+- **Automated releases**: `.goreleaser.yml` + `release` workflow produce
+  cross-platform binaries on every `v*` tag (linux/darwin/windows, amd64/arm64).
+- **Scope hardening for file targets**: `InScope` now matches exact local paths
+  (`C:/lab/...`) so binary RE targets are authorized correctly.
+
+### Changed
+- `Version` is now a `var` (injectable via `ldflags -X main.Version=...`).
+
+## [0.5.0] - 2026-12-09
+
+### Security
+- **RoE scope enforcement** (`engine/scope.go`): `Orchestrator` now refuses any
+  target that is not proven inside the declared `Auth.Scope` (URL/host,
+  parent-domain, CIDR, exact IP) **before a single agent acts**. A valid
+  authorization window alone is no longer enough. Live-checked: out-of-scope
+  targets yield 0 findings.
+
+## [0.4.0] - 2026-12-09
+
+### Added
+- **Protocol-aware modules** (L3): `sshhand` (SSH handshake + KEX/host-key),
+  `smtpchk` (greeting + EHLO + STARTTLS), `webmeta` (robots/security.txt/etc).
+- **Analytical plugins**: `selfcheck` (RoE smoke test), `chain` (correlates
+  signals into an escalation path).
+- **`binmeta`** (L4): Shannon entropy (whole file + per PE section), packer
+  fingerprint (UPX/ASPack/VMProtect/Themida…), overlay detection.
+- **`templates`**: CVE signature set expanded to ~20 entries.
+- **Findings export**: `-export <prefix>` writes consolidated JSON + CSV from
+  the SQLite history.
+- **Campaign names**: per-target `name` in `-config` (used in logs).
+- **Report summary** line; **dashboard filters** (severity + search);
+  `-version` flag.
+
+### Other
+- Expanded CVE templates; pacing profiles (`-profile`) + retry backoff;
+  reusable campaign config (`-config`); LICENSE/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT.
+
+[0.6.0]: https://github.com/kazah-png/RedSquad/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/kazah-png/RedSquad/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/kazah-png/RedSquad/tree/v0.4.0

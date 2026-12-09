@@ -26,6 +26,10 @@ func InScope(addr string, scope []string) bool {
 		if s == "" {
 			continue
 		}
+		// exact raw match (covers local file paths, e.g. binary targets)
+		if s == addr {
+			return true
+		}
 		// CIDR / bare network (only when the entry is not a schemed URL)
 		if !strings.Contains(s, "://") {
 			if _, ipnet, cerr := net.ParseCIDR(s); cerr == nil {
