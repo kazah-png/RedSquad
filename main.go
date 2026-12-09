@@ -149,7 +149,11 @@ func main() {
 		if n <= 0 {
 			n = 30
 		}
-		fmt.Printf("[+] deploying %d agents (max level %d) on %s [%s]\n", n, tt.MaxLevel, tt.Addr, tt.Kind)
+		label := tt.Name
+		if label == "" {
+			label = tt.Addr
+		}
+		fmt.Printf("[+] deploying %d agents (max level %d) on %s [%s]\n", n, tt.MaxLevel, label, tt.Kind)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()

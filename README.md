@@ -125,6 +125,7 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | Plugin | Level | Kind | Does |
 |--------|-------|------|------|
 | `httprobe` | 1 | web | real HTTP(S) GET: status, Server banner, page title |
+| `selfcheck` | 1 | any | RoE smoke test (owner/scope/maxsev/persistence posture) |
 | `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
 | `hashes` | 1 | binary | file integrity hashes (md5/sha1/sha256, IOC) |
 | `dnsrec` | 1 | network/web | DNS A/AAAA/MX/TXT/CNAME + subdomain probe |
@@ -155,6 +156,7 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `sqli` | 6 | web | real error-based + boolean-blind SQL injection detection |
 | `xss` | 6 | web | real reflected cross-site-scripting detection (marker echo) |
 | `rce` | 6 | web | real OS command-injection detection (marker + time-based) |
+| `chain` | 6 | web | correlate signals into a synthetic escalation path |
 | `lateral` | 7 | web/network/service | RoE-gated lateral-surface mapping (authorized only) |
 | `persistence` | 7 | web/network/binary/service | RoE-gated persistence-vector inventory (authorized only) |
 

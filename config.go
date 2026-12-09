@@ -17,6 +17,7 @@ import (
 
 // cfgTarget is one objective inside a campaign.
 type cfgTarget struct {
+	Name     string   `json:"name,omitempty"`
 	Addr     string   `json:"addr"`
 	Kind     string   `json:"kind"`
 	Agents   int      `json:"agents"`
@@ -114,6 +115,7 @@ func (c *Config) BuildTargets(auth types.Authorization) []*types.Target {
 		}
 		out = append(out, &types.Target{
 			ID:         fmt.Sprintf("TGT-%d", i+1),
+			Name:       ct.Name,
 			Kind:       kind,
 			Addr:       ct.Addr,
 			Auth:       auth,

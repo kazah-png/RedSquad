@@ -92,6 +92,7 @@ func BuiltinPlugins() *registry {
 	r.Add(&portScan{level: 1})
 	r.Add(&hashes{level: 1})
 	r.Add(&dnsrec{level: 1})
+	r.Add(&selfcheck{level: 1})
 	r.Add(&techDetect{level: 2})
 	r.Add(&cookiecheck{level: 2})
 	r.Add(&dirb{level: 2})
@@ -118,6 +119,7 @@ func BuiltinPlugins() *registry {
 	r.Add(&sqli{level: 6})
 	r.Add(&xss{level: 6})
 	r.Add(&rce{level: 6})
+	r.Add(&chain{level: 6})
 	// L7 — real, but RoE-gated: refuse unless NoPersistence=false and
 	// MaxSeverity allows critical impact (deployment never executed).
 	r.Add(&lateral{level: 7})

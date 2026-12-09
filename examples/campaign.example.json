@@ -7,8 +7,8 @@
   "profile": "stealth",
   "pacing": "200ms",
   "targets": [
-    { "addr": "https://lab.corp/app", "kind": "web", "agents": 8, "maxlevel": 7 },
-    { "addr": "10.0.0.5", "kind": "network", "agents": 4, "maxlevel": 6 },
+    { "name": "webapp", "addr": "https://lab.corp/app", "kind": "web", "agents": 8, "maxlevel": 7 },
+    { "name": "core-network", "addr": "10.0.0.5", "kind": "network", "agents": 4, "maxlevel": 6 },
     { "addr": "C:/lab/mir4/Mir4S.exe", "kind": "binary", "agents": 2, "maxlevel": 5 }
   ]
 }
