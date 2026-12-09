@@ -4,6 +4,24 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.9] - 2026-12-09
+
+### Added
+- **`templates` CVE set expanded to ~57 signatures** (curated critical
+  web-detectable CVEs 2017–2026): Dec-2026 Patch Tuesday items
+  (CVE-2026-145693 Exchange, CVE-2026-145755 Shibboleth) plus PAN-OS
+  (3400/21887/0012), Fortinet (21762/55591/47575), GitLab 2025 (25293/2825/
+  31161), Next.js (29927), Citrix (4966/3519), Confluence (22527), MOVEit
+  (34362), TeamCity (27198/42793), Cisco (20198), Joomla (23752) and more.
+
+### Notes
+- This is a curated detection set, not the whole NVD (not enumerable in
+  binary). Signatures only cover web/HTTP-detectable CVE surfaces — desktop/
+  identity/kernel flaws (TeamViewer RCE, Entra, Narrator) are patch/mitigation,
+  not path signatures.
+
+[0.7.9]: https://github.com/kazah-png/RedSquad/compare/v0.7.8...v0.7.9
+
 ## [0.7.8] - 2026-12-09
 
 ### Added
