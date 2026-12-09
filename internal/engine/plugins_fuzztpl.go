@@ -103,6 +103,14 @@ var cveTemplates = []tpl{
 	{"CVE-2021-22986", "/tmui/login.jsp", []string{"BIG-IP", "tmui"}, types.SevHigh},
 	{"CVE-2018-13379", "/dana-na/auth/url_default/welcome.cgi", []string{"pulse", "welcome.cgi"}, types.SevHigh},
 	{"CVE-2020-5902", "/tmui/login.jsp/..;/tmui/locallb/workspace/tmshCmd.jsp", []string{"tmshCmd", "BIG-IP"}, types.SevHigh},
+	{"CVE-2022-22963", "/functionRouter", []string{"spring", "routing"}, types.SevCritical},
+	{"CVE-2021-40438", "/proxy/../../../../../../etc/passwd", []string{"root:"}, types.SevCritical},
+	{"CVE-2022-26134", "/%24%7Bjndi%3A%24%7B%24%7Bfuxer%7D%7D%7D", []string{"fuxer"}, types.SevCritical},
+	{"CVE-2019-11510", "/dana-na/auth/url_default/welcome.cgi", []string{"pulse", "cgi"}, types.SevCritical},
+	{"CVE-2021-21017", "/index.jsp", []string{"acme", "jsp"}, types.SevHigh},
+	{"CVE-2023-35078", "/mifs/user/rpc/ping", []string{"mifs"}, types.SevCritical},
+	{"CVE-2021-21972", "/ui/vropspluginui/rest/services/updateProxy", []string{"vrops", "vmware"}, types.SevCritical},
+	{"CVE-2020-14882", "/console/css/%252e%252e%252fconsole.portal", []string{"console.portal", "weblogic"}, types.SevCritical},
 }
 
 func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {

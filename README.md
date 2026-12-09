@@ -136,6 +136,9 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `corscheck` | 3 | web | CORS misconfig audit (ACAO reflection) |
 | `banners` | 3 | network/service | real banner grab + service fingerprint (SSH/FTP/SMTP/Redis/MySQL…) |
 | `tlsinfo` | 3 | network/service | TLS handshake: version + cert capture (expired/self-signed flags) |
+| `sshhand` | 3 | network/service | SSH handshake: banner + KEX/host-key algorithms |
+| `smtpchk` | 3 | network/service | SMTP greeting + EHLO caps + STARTTLS presence |
+| `webmeta` | 3 | web | robots.txt / security.txt / sitemap / crossdomain scrape |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
 | `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports** (lab) |
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
