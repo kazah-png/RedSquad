@@ -155,12 +155,18 @@ var cveTemplates = []tpl{
 	{"CVE-2023-23752", "/api/index.php/v1/config/application", []string{"joomla"}, types.SevCritical},
 }
 
+// extraTemplates is appended at runtime by LoadTemplateFile (-cvefile).
+var extraTemplates []tpl
+
 func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
+	all := make([]tpl, 0, len(cveTemplates)+len(extraTemplates))
+	all = append(all, cveTemplates...)
+	all = append(all, extraTemplates...)
 	ev(types.Event{Kind: "scan", Level: p.level, Target: t.Addr,
 		Message: "templates: CVE signatures on " + t.Addr})
 	base := strings.TrimRight(t.Addr, "/")
 	var hits []string
-	for _, tp := range cveTemplates {
+	for _, tp := range all {
 		if err := ctx.Err(); err != nil {
 			break
 		}

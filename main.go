@@ -23,7 +23,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.7.9"
+var Version = "0.8.0"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -51,6 +51,8 @@ func main() {
 	bind := flag.String("bind", "127.0.0.1", "dashboard listen address (0.0.0.0 to expose on the network)")
 	auth := flag.String("auth", "", "dashboard basic auth as user:pass (recommended when binding 0.0.0.0)")
 	concurrency := flag.Int("concurrency", 0, "max agents running simultaneously per target (0 = unlimited)")
+	cvefile := flag.String("cvefile", "", "JSON file of extra CVE signatures (feed without rebuilding)")
+	iocfile := flag.String("iocfile", "", "JSON file of extra IOC indicators (feed without rebuilding)")
 	flag.Parse()
 
 	if *version {
@@ -65,6 +67,22 @@ func main() {
 	if _, err := engine.SetPacing(*profile, time.Duration(*pacing)*time.Millisecond); err != nil {
 		fmt.Println("err: " + err.Error())
 		os.Exit(1)
+	}
+	if *cvefile != "" {
+		if n, err := engine.LoadTemplateFile(*cvefile); err != nil {
+			fmt.Println("err: cvefile: " + err.Error())
+			os.Exit(1)
+		} else {
+			fmt.Printf("[+] loaded %d CVE signatures from %s\n", n, *cvefile)
+		}
+	}
+	if *iocfile != "" {
+		if n, err := engine.LoadIOCFile(*iocfile); err != nil {
+			fmt.Println("err: iocfile: " + err.Error())
+			os.Exit(1)
+		} else {
+			fmt.Printf("[+] loaded %d IOCs from %s\n", n, *iocfile)
+		}
 	}
 
 	// Authorization / rules of engagement — required for any target. When a

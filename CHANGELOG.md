@@ -4,6 +4,19 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.8.0] - 2026-12-09
+
+### Added
+- **External CVE/IOC feeds**: `--cvefile` and `--iocfile` load extra CVE
+  signatures and IOC indicators at runtime from JSON, so the engine consumes
+  up-to-date lists (NVD/EPSS dumps, custom feeds) without a rebuild.
+- Example feeds under `examples/cve.feed.example.json` / `ioc.feed.example.json`.
+
+### Tests
+- feed loaders round-trip (+2 templates, +2 IOCs).
+
+[0.8.0]: https://github.com/kazah-png/RedSquad/compare/v0.7.9...v0.8.0
+
 ## [0.7.9] - 2026-12-09
 
 ### Added

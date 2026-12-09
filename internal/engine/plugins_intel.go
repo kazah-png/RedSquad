@@ -20,9 +20,16 @@ func (p *threatintel) Supported(k types.TargetKind) bool {
 	return k == types.KindNetwork || k == types.KindWeb || k == types.KindService
 }
 
-// ioc := {ip, note}. Sourced from public advisories (NHN Cloud / NVIDIA driver
-// breach, Dec 2026) with the source incident tagged.
-var iocList = []struct{ ip, note string }{
+// iocEntry is one indicator: {ip, note}.
+type iocEntry struct{ ip, note string }
+
+// extraIOCs is appended at runtime by LoadIOCFile (-iocfile).
+var extraIOCs = []iocEntry{}
+
+func addIOC(ip, note string) { extraIOCs = append(extraIOCs, iocEntry{ip, note}) }
+
+// iocList is the embedded set (sourced from public advisories, Dec 2026).
+var iocList = []iocEntry{
 	{"84.32.70.155", "attacker C2/exfil — NHN Cloud/NVIDIA GPU-driver breach (Dec 2026)"},
 	{"66.165.226.43", "attacker C2/exfil — NHN Cloud/NVIDIA GPU-driver breach (Dec 2026)"},
 }
@@ -50,7 +57,7 @@ func (p *threatintel) Run(_ context.Context, t *types.Target, ev func(types.Even
 
 	var hits []string
 	for _, c := range candidates {
-		for _, ioc := range iocList {
+		for _, ioc := range append(append([]iocEntry{}, iocList...), extraIOCs...) {
 			if c == ioc.ip {
 				hits = append(hits, c+" → "+ioc.note)
 			}

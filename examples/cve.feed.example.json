@@ -1,0 +1,16 @@
+{
+  "cves": [
+    {
+      "id": "CVE-9999-00001",
+      "path": "/custom/endpoint",
+      "keywords": ["custom-product", "vulnerable"],
+      "severity": "critical"
+    },
+    {
+      "id": "CVE-9999-00002",
+      "path": "/health",
+      "keywords": ["custom-app"],
+      "severity": "high"
+    }
+  ]
+}
