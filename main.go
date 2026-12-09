@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
 	"time"
 
@@ -85,9 +86,10 @@ func main() {
 	if st != nil {
 		dash.UseStore(st)
 	}
+	serveErr := make(chan error, 1)
 	go func() {
 		fmt.Printf("[+] dashboard on http://localhost:%s\n", *port)
-		_ = http.ListenAndServe(":"+*port, dash.Handler())
+		serveErr <- http.ListenAndServe(":"+*port, dash.Handler())
 	}()
 
 	// run the engagement
@@ -114,6 +116,20 @@ func main() {
 	_ = state.Save("data/engagement.json")
 	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, reportTarget)), 0o644)
 	fmt.Printf("[+] done: %d findings (%d targets) -> report.md / report.html / data/engagement.json\n", len(fs), len(targetList))
+
+	// Keep the dashboard up so the engagement/history can be reviewed live
+	// (charts are backed by SQLite and survive restarts). Ctrl+C to exit.
+	fmt.Printf("[+] dashboard staying up for review on http://localhost:%s (Ctrl+C to stop)\n", *port)
+	interrupt := make(chan os.Signal, 1)
+	signal.Notify(interrupt, os.Interrupt)
+	select {
+	case <-interrupt:
+		fmt.Println("[+] shutdown")
+	case err := <-serveErr:
+		if err != nil {
+			fmt.Printf("[!] dashboard stopped: %v\n", err)
+		}
+	}
 }
 
 // splitArgs splits a comma-separated flag value into non-empty args.
