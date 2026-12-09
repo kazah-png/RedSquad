@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>redsquad — live engagement</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root{--bg:#0b0f14;--panel:#131a22;--line:#223;--txt:#dbe4ee;--muted:#7d8a99;--red:#ff5252;--org:#ffab40;--yel:#ffe082;}
   *{box-sizing:border-box}
@@ -36,6 +37,13 @@
 </header>
 <main>
   <div>
+    <div class="panel"><h2>Historical charts <span class="stat" id="hist-meta"></span></h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px;height:200px"><canvas id="ch-sev"></canvas></div>
+        <div style="flex:1;min-width:220px;height:200px"><canvas id="ch-tgt"></canvas></div>
+        <div style="flex:1;min-width:260px;height:200px"><canvas id="ch-tl"></canvas></div>
+      </div>
+    </div>
     <div class="panel"><h2>Agent grid</h2><div class="grid" id="grid"></div></div>
     <div class="panel"><h2>Findings</h2><div id="findings"></div></div>
   </div>
@@ -80,6 +88,31 @@ es.onmessage=(e)=>{
   addLog(ev);
 };
 function bump(id,n){ const el=document.getElementById(id); el.textContent=+el.textContent+n; }
+
+// ---- charts: SQLite-backed /api/history ----
+let chSev,chTgt,chTl;
+const SEVMAP={info:'#7d8a99',low:'#a5d6a7',medium:'#ffe082',high:'#ff8a80',critical:'#ff5252'};
+const SEVORDER=['info','low','medium','high','critical'];
+function loadHistory(){
+  fetch('/api/history').then(r=>r.json()).then(h=>{
+    const bySev=h.bySeverity||[], byTgt=h.byTarget||[], tl=h.timeline||[];
+    let total=0; bySev.forEach(x=>total+=x.count);
+    document.getElementById('hist-meta').textContent= total?('all-time findings: '+total):'(no history yet) ';
+    const sevSorted=bySev.slice().sort((a,b)=>SEVORDER.indexOf(a.severity)-SEVORDER.indexOf(b.severity));
+    const bg=sevSorted.map(s=>SEVMAP[s.severity]||'#7d8a99');
+    chSev=(chSev||new Chart(document.getElementById('ch-sev'),{type:'bar',options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}}));
+    chSev.data={labels:sevSorted.map(s=>s.severity),datasets:[{label:'findings',data:sevSorted.map(s=>s.count),backgroundColor:bg}]};
+    chSev.update();
+    chTgt=(chTgt||new Chart(document.getElementById('ch-tgt'),{type:'bar',options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}}));
+    chTgt.data={labels:byTgt.map(t=>short(t.target)),datasets:[{label:'findings',data:byTgt.map(t=>t.count),backgroundColor:'#8fbcff'}]};
+    chTgt.update();
+    chTl=(chTl||new Chart(document.getElementById('ch-tl'),{type:'line',options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}},data:{labels:tl.map(t=>t.at.slice(11)+'Z'),datasets:[{label:'severity events/min',data:tl.map(t=>t.count),borderColor:'#ffab40',tension:.25,fill:false}]}}));
+    chTl.data.labels=tl.map(t=>t.at.slice(11)+'Z'); chTl.data.datasets[0].data=tl.map(t=>t.count);
+    chTl.update();
+  }).catch(()=>{});
+}
+function short(t){ const s=(t||''); return s.length>18? s.slice(0,18)+'…': s; }
+loadHistory(); setInterval(loadHistory,5000);
 </script>
 </body>
 </html>

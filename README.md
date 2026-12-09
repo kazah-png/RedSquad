@@ -36,7 +36,11 @@ an escalation-ready document.
 go run . --demo
 # open http://localhost:8080
 ```
-Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s --pacing <ms> --tool <exe> --toolargs a,b,c`.
+Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s --pacing <ms> --tool <exe> --toolargs a,b,c --db data/redsquad.db`.
+`--db` sets the **SQLite history** path (default `data/redsquad.db`). Every
+finding and event is persisted there; the dashboard's charts (severity by
+risk, findings per target, escalation per minute) are served from
+`/api/history` and survive restarts.
 
 ### Single target
 ```
@@ -63,9 +67,10 @@ are configured via `--tool`/`--toolargs` (see `templates/README.md`).
 main.go                 entrypoint (flags, target, dashboard, run, report)
 internal/types          Target / Authorization (RoE) / Finding / Event / Level
 internal/engine         Plugin registry + Agent loop + Orchestrator + State
-internal/dashboard      HTTP + SSE streaming UI
+internal/dashboard      HTTP + SSE streaming UI (+ /api/history)
+internal/store          SQLite persistence (findings/events + aggregates)
 internal/report         Markdown report generator
-web/index.html          dashboard (vanilla JS, EventSource)
+web/index.html          dashboard (vanilla JS, EventSource, Chart.js)
 ```
 
 ## Authorization (RoE) model
@@ -108,11 +113,12 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 
 ## Roadmap
 - Real plugins: HTTP fuzz, nuclei-style templates, SQLi/XSS checks, CVE-backed
-  matching, exploit templates behind `engine.Plugin`.
+  matching, exploit templates behind `engine.Plugin`. (**done:** web/network + PE/ELF/Mach-O + kernel driver RE)
 - Per-agent concurrency tuning, retries, and stealth pacing.
-- Persistent findings DB + trend/escalation charts.
-- Multi-target, multi-kind engagements in one dashboard.
-- RE depth: PE imports/exports/strings, then cross-platform (ELF, Mach-O).
+- **Persistent findings DB + trend/escalation charts — done** (SQLite via
+  `internal/store`, histogram/target/timeline charts on the dashboard).
+- Multi-target, multi-kind engagements in one dashboard. (**done** `RunMany`)
+- RE depth: PE imports/exports/strings, then cross-platform (ELF, Mach-O). (**done**)
 
 ## License
 MIT.

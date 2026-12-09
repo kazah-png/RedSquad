@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"redsquad/internal/engine"
+	"redsquad/internal/store"
 	"redsquad/internal/types"
 	"time"
 )
@@ -13,12 +14,16 @@ import (
 // Server is the HTTP + SSE front-end over the engine state.
 type Server struct {
 	state *engine.State
+	store *store.Store
 	index []byte
 }
 
 func NewServer(state *engine.State, index []byte) *Server {
 	return &Server{state: state, index: index}
 }
+
+// UseStore connects the historical DB so the dashboard can render chart data.
+func (s *Server) UseStore(st *store.Store) { s.store = st }
 
 // Handler wires the routes.
 func (s *Server) Handler() http.Handler {
@@ -28,8 +33,26 @@ func (s *Server) Handler() http.Handler {
 		_, _ = w.Write(s.index)
 	})
 	mux.HandleFunc("/api/state", s.handleState)
+	mux.HandleFunc("/api/history", s.handleHistory)
 	mux.HandleFunc("/events", s.handleEvents)
 	return mux
+}
+
+// handleHistory returns aggregated chart data for the interactive dashboard.
+func (s *Server) handleHistory(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.store == nil {
+		_, _ = w.Write([]byte(`{"bySeverity":[],"byTarget":[],"timeline":[]}`))
+		return
+	}
+	bySev, _ := s.store.FindingsBySeverity()
+	byTgt, _ := s.store.FindingsByTarget()
+	tl, _ := s.store.Timeline()
+	_ = json.NewEncoder(w).Encode(struct {
+		BySeverity []store.SevCount    `json:"bySeverity"`
+		ByTarget   []store.TargetCount `json:"byTarget"`
+		Timeline   []store.TimePoint   `json:"timeline"`
+	}{BySeverity: bySev, ByTarget: byTgt, Timeline: tl})
 }
 
 func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {

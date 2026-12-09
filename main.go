@@ -15,6 +15,7 @@ import (
 	"redsquad/internal/dashboard"
 	"redsquad/internal/engine"
 	"redsquad/internal/report"
+	"redsquad/internal/store"
 	"redsquad/internal/types"
 )
 
@@ -31,6 +32,7 @@ func main() {
 	tool := flag.String("tool", "", "external offensive tool to invoke (exetool), e.g. hydra")
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
+	dbPath := flag.String("db", "data/redsquad.db", "sqlite history database")
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	flag.Parse()
 
@@ -43,11 +45,11 @@ func main() {
 
 	// Authorization / rules of engagement — required for any target.
 	auth := types.Authorization{
-		Owner:        "operator",
-		Scope:        []string{*targetAddr},
-		Start:        time.Now().Add(-time.Minute),
-		End:          time.Now().Add(2 * time.Hour),
-		MaxSeverity:  types.SevHigh,
+		Owner:         "operator",
+		Scope:         []string{*targetAddr},
+		Start:         time.Now().Add(-time.Minute),
+		End:           time.Now().Add(2 * time.Hour),
+		MaxSeverity:   types.SevHigh,
 		NoPersistence: true,
 	}
 	if !auth.Valid() {
@@ -62,12 +64,27 @@ func main() {
 	reg := engine.BuiltinPlugins()
 	orch := engine.NewOrchestrator(state, reg)
 
+	// SQLite history: survives restarts and feeds the interactive charts.
+	_ = os.MkdirAll("data", 0o755)
+	st, err := store.Open(*dbPath)
+	if err != nil {
+		fmt.Printf("[!] db unavailable (%v); continuing in-memory only\n", err)
+		st = nil
+	}
+	if st != nil {
+		defer st.Close()
+		state.UseStore(st)
+	}
+
 	// dashboard (streams events via SSE) in the background.
 	index, _ := os.ReadFile("web/index.html")
 	if len(index) == 0 {
 		index = []byte("<html><body><h1>redsquad</h1><p>dashboard requires web/index.html</p></body></html>")
 	}
 	dash := dashboard.NewServer(state, index)
+	if st != nil {
+		dash.UseStore(st)
+	}
 	go func() {
 		fmt.Printf("[+] dashboard on http://localhost:%s\n", *port)
 		_ = http.ListenAndServe(":"+*port, dash.Handler())

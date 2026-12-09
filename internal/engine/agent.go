@@ -55,8 +55,8 @@ func (a *Agent) run(ctx context.Context, state *State) {
 			res, _ := p.Run(ctx, a.target, ev)
 			if res != nil {
 				f := &types.Finding{
-					ID: a.ID + "-" + fmt.Sprint(time.Now().UnixNano()),
-					AgentID: a.ID, Level: lvl, Title: res.Title,
+					ID:      a.ID + "-" + fmt.Sprint(time.Now().UnixNano()),
+					AgentID: a.ID, Target: a.target.Addr, Level: lvl, Title: res.Title,
 					Detail: res.Detail, Severity: res.Severity,
 					Tech: res.Tech, Evidence: res.Evidence, At: time.Now(),
 				}
@@ -65,7 +65,7 @@ func (a *Agent) run(ctx context.Context, state *State) {
 					state.AddFinding(f)
 					a.send(types.Event{Kind: "finding", Level: lvl, Target: a.target.Addr,
 						Message: "[" + string(res.Severity) + "] " + res.Title,
-						Sev: res.Severity}, f)
+						Sev:     res.Severity}, f)
 				}
 			}
 		}

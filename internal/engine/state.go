@@ -4,17 +4,21 @@ import (
 	"encoding/json"
 	"os"
 	"sync"
+	"time"
 
+	"redsquad/internal/store"
 	"redsquad/internal/types"
 )
 
 // State is the shared, thread-safe sink for events and findings, and the
-// snapshot source for the dashboard.
+// snapshot source for the dashboard. When a Store is attached via UseStore,
+// every finding/event is also persisted to SQLite.
 type State struct {
 	mu       sync.Mutex
 	findings []*types.Finding
 	events   chan types.Event
 	agents   map[string]string // agentID -> status
+	store    *store.Store      // optional persistence layer
 }
 
 func NewState() *State {
@@ -24,10 +28,16 @@ func NewState() *State {
 	}
 }
 
+// UseStore attaches a SQLite store; persistence is a best-effort side effect.
+func (s *State) UseStore(st *store.Store) { s.store = st }
+
 func (s *State) AddFinding(f *types.Finding) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.findings = append(s.findings, f)
+	s.mu.Unlock()
+	if s.store != nil {
+		_ = s.store.AddFinding(f)
+	}
 }
 
 func (s *State) SetAgent(id, status string) {
@@ -43,6 +53,12 @@ func (s *State) Push(e types.Event) {
 	select {
 	case s.events <- e:
 	default:
+	}
+	if s.store != nil && e.Kind != "" {
+		if e.At.IsZero() {
+			e.At = time.Now().UTC()
+		}
+		_ = s.store.AddEvent(e)
 	}
 }
 

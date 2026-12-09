@@ -9,6 +9,9 @@ report.md
 report.html
 *.test
 data/engagement.json
+data/*.db
+data/*.db-wal
+data/*.db-shm
 
 # tooling
 .vscode/
