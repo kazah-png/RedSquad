@@ -4,6 +4,18 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.2] - 2026-12-09
+
+### Added
+- **`webtech`** (L2, web): framework/stack fingerprint from headers, cookies and
+  body markers (PHP, ASP.NET, nginx, WordPress, Django, Next.js, Spring Boot…).
+- **`rdns`** (L3, network/service): reverse DNS (PTR) with forward-confirmation.
+
+### Tests
+- webtech detection over `httptest` (PHP + WordPress) and no-match cases.
+
+[0.7.2]: https://github.com/kazah-png/RedSquad/compare/v0.7.1...v0.7.2
+
 ## [0.7.1] - 2026-12-09
 
 ### Added

@@ -140,6 +140,7 @@ by default (`NoPersistence`).
 | `hashes` | 1 | binary | file integrity hashes (md5/sha1/sha256, IOC) |
 | `dnsrec` | 1 | network/web | DNS A/AAAA/MX/TXT/CNAME + subdomain probe |
 | `tech-detect` | 2 | web | fingerprints Server / X-Powered-By / cookies |
+| `webtech` | 2 | web | framework/stack fingerprint (PHP, WordPress, Django, Next.js…) |
 | `cookiecheck` | 2 | web | cookie flags audit (Secure/HttpOnly/SameSite) |
 | `dirb` | 2 | web | real path enumeration (wordlist, 2xx/3xx) |
 | `secheaders` | 3 | web | security headers / cookie flags audit |
@@ -155,6 +156,7 @@ by default (`NoPersistence`).
 | `strx` | 3 | binary | extract interesting strings (URLs/secrets/paths) |
 | `elfre` | 3 | binary | cross-platform ELF header parse |
 | `machore` | 3 | binary | cross-platform Mach-O header parse |
+| `rdns` | 3 | network/service | reverse DNS (PTR) + forward-confirmation |
 | `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
 | `fuzz` | 4 | web | real HTTP path/method fuzzer (embedded wordlist, status flags) |
 | `templates` | 4 | web | mini nuclei-style CVE signature matching (path + keyword) |
