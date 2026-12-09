@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/kazah-png/RedSquad/actions/workflows/build.yml/badge.svg)](https://github.com/kazah-png/RedSquad/actions/workflows/build.yml)
 
+<p align="center"><img src="assets/logo.png" width="520" alt="redsquad"></p>
+
 A modular, agent-based penetration-testing harness. It spawns a squad of
 autonomous agents (default 30) that work a target in **escalating capability
 levels** — from basic recon up to advanced exploitation/RE — while a **live
