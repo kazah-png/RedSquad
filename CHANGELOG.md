@@ -4,6 +4,16 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.4] - 2026-12-09
+
+### Security
+- **Dashboard hardening**: now binds `127.0.0.1` by default (was all
+  interfaces). Added `--bind` to pick the address and `--auth user:pass` to
+  protect every route (including SSE) with HTTP Basic auth (constant-time
+  compare). Verified: no/wrong creds → `401`, correct → `200`.
+
+[0.7.4]: https://github.com/kazah-png/RedSquad/compare/v0.7.3...v0.7.4
+
 ## [0.7.3] - 2026-12-09
 
 ### Added

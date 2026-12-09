@@ -51,6 +51,8 @@ go run . --demo
 Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s --pacing <ms> --tool <exe> --toolargs a,b,c --db data/redsquad.db --headless`.
 `--headless` skips the dashboard and exits after the engagement — use it in
 scripts/CI (the default blocks until Ctrl+C so you can review the live charts).
+The dashboard listens on `127.0.0.1` by default; use `--bind 0.0.0.0 --auth user:pass`
+to serve it on the network with Basic auth protecting every route.
 `--db` sets the **SQLite history** path (default `data/redsquad.db`). Every
 finding and event is persisted there; the dashboard's charts (severity by
 risk, findings per target, escalation per minute) are served from

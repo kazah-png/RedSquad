@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"flag"
 	"fmt"
 	"net/http"
@@ -22,7 +23,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.7.3"
+var Version = "0.7.4"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -47,6 +48,8 @@ func main() {
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	version := flag.Bool("version", false, "print build version and exit")
 	headless := flag.Bool("headless", false, "run without the dashboard; exit after the engagement (for scripts/CI)")
+	bind := flag.String("bind", "127.0.0.1", "dashboard listen address (0.0.0.0 to expose on the network)")
+	auth := flag.String("auth", "", "dashboard basic auth as user:pass (recommended when binding 0.0.0.0)")
 	flag.Parse()
 
 	if *version {
@@ -152,12 +155,17 @@ func main() {
 		dash.UseStore(st)
 	}
 	serveErr := make(chan error, 1)
+	var handler http.Handler = dash.Handler()
+	if *auth != "" {
+		handler = basicAuth(handler, *auth)
+	}
 	if *headless {
 		fmt.Printf("[+] headless mode: dashboard disabled\n")
 	} else {
+		addr := *bind + ":" + *port
 		go func() {
-			fmt.Printf("[+] dashboard on http://localhost:%s\n", *port)
-			serveErr <- http.ListenAndServe(":"+*port, dash.Handler())
+			fmt.Printf("[+] dashboard on http://%s%s\n", addr, authSuffix(*auth))
+			serveErr <- http.ListenAndServe(addr, handler)
 		}()
 	}
 
@@ -225,6 +233,27 @@ func main() {
 			fmt.Printf("[!] dashboard stopped: %v\n", err)
 		}
 	}
+}
+
+// basicAuth wraps a handler with HTTP Basic auth (user:pass from -auth).
+func basicAuth(next http.Handler, creds string) http.Handler {
+	user, pass, _ := strings.Cut(creds, ":")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, p, ok := r.BasicAuth()
+		if !ok || u != user || subtle.ConstantTimeCompare([]byte(p), []byte(pass)) != 1 {
+			w.Header().Set("WWW-Authenticate", `Basic realm="redsquad"`)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func authSuffix(a string) string {
+	if a != "" {
+		return " (auth enabled)"
+	}
+	return ""
 }
 
 // splitArgs splits a comma-separated flag value into non-empty args.
