@@ -143,6 +143,7 @@ by default (`NoPersistence`).
 | `webtech` | 2 | web | framework/stack fingerprint (PHP, WordPress, Django, Next.js…) |
 | `cookiecheck` | 2 | web | cookie flags audit (Secure/HttpOnly/SameSite) |
 | `dirb` | 2 | web | real path enumeration (wordlist, 2xx/3xx) |
+| `webforms` | 2 | web | login/form surface discovery (actions + input fields) |
 | `secheaders` | 3 | web | security headers / cookie flags audit |
 | `methodcheck` | 3 | web | HTTP method audit (TRACE/PUT/DELETE risk) |
 | `corscheck` | 3 | web | CORS misconfig audit (ACAO reflection) |
@@ -162,6 +163,7 @@ by default (`NoPersistence`).
 | `templates` | 4 | web | mini nuclei-style CVE signature matching (path + keyword) |
 | `binmeta` | 4 | binary | entropy (whole + per-section), packer fingerprint, overlay detect |
 | `exportpe` | 4 | binary | PE export table (DLL/driver functions) |
+| `peimports` | 4 | binary | PE import table (DLL + imported functions) |
 | `sections` | 4 | binary | PE section layout (name@va size) |
 | `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
 | `labauth` | 5 | network | non-destructive default-credential probe (lab) |

@@ -4,6 +4,19 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.3] - 2026-12-09
+
+### Added
+- **`peimports`** (L4, binary): standalone PE import-table dump (DLLs + imported
+  functions), independent of `ntdrv`.
+- **`webforms`** (L2, web): discovers login/form surface (action URLs + input
+  fields, password forms).
+
+### Tests
+- webforms login surface over `httptest` (login + search forms).
+
+[0.7.3]: https://github.com/kazah-png/RedSquad/compare/v0.7.2...v0.7.3
+
 ## [0.7.2] - 2026-12-09
 
 ### Added
