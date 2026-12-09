@@ -5,6 +5,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -88,8 +89,17 @@ func (p *elfre) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*
 	if err != nil {
 		return &Result{Title: "elfre error", Detail: err.Error(), Severity: types.SevInfo, Tech: "elfre"}, nil
 	}
+	detail, err := parseELF(raw)
+	if err != nil {
+		return &Result{Title: "elfre", Detail: "not an ELF: " + err.Error(), Severity: types.SevInfo, Tech: "elfre"}, nil
+	}
+	return &Result{Title: "elfre: " + path, Detail: detail, Severity: types.SevInfo, Tech: "elfre"}, nil
+}
+
+// parseELF returns a summary line for an ELF header, or an error.
+func parseELF(raw []byte) (string, error) {
 	if len(raw) < 0x14 || raw[0] != 0x7F || raw[1] != 'E' || raw[2] != 'L' || raw[3] != 'F' {
-		return &Result{Title: "elfre", Detail: "not an ELF", Severity: types.SevInfo, Tech: "elfre"}, nil
+		return "", errNotELF
 	}
 	cls := map[byte]string{1: "ELF32", 2: "ELF64"}[raw[4]]
 	le := raw[5] == 1 // EI_DATA little-endian
@@ -101,9 +111,10 @@ func (p *elfre) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*
 		endian = "LE"
 	}
 	detail := fmt.Sprintf("%s %s type=%s machine=0x%x size=%d", cls, endian, i, mach, len(raw))
-	return &Result{Title: "elfre: " + path, Detail: detail, Severity: types.SevInfo, Tech: "elfre",
-		Evidence: []string{fmt.Sprintf("e_machine=0x%x", mach)}}, nil
+	return detail, nil
 }
+
+var errNotELF = errors.New("not an ELF")
 
 func u16at(b []byte, o int, le bool) uint16 {
 	if o+2 > len(b) {

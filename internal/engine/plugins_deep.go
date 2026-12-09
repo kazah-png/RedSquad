@@ -9,6 +9,7 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -192,8 +193,17 @@ func (p *machore) Run(_ context.Context, t *types.Target, ev func(types.Event)) 
 	if err != nil {
 		return &Result{Title: "machore error", Detail: err.Error(), Severity: types.SevInfo, Tech: "machore"}, nil
 	}
+	detail, err := parseMachO(raw)
+	if err != nil {
+		return &Result{Title: "machore", Detail: err.Error(), Severity: types.SevInfo, Tech: "machore"}, nil
+	}
+	return &Result{Title: "machore: " + path, Detail: detail, Severity: types.SevInfo, Tech: "machore"}, nil
+}
+
+// parseMachO returns a summary line for a Mach-O header, or an error.
+func parseMachO(raw []byte) (string, error) {
 	if len(raw) < 4 {
-		return &Result{Title: "machore", Detail: "unreadable", Severity: types.SevInfo, Tech: "machore"}, nil
+		return "", errors.New("unreadable")
 	}
 	magic := u32(raw, 0)
 	var cls, le string
@@ -207,13 +217,11 @@ func (p *machore) Run(_ context.Context, t *types.Target, ev func(types.Event)) 
 	case 0xCFFAEDFE:
 		cls, le = "Mach-O 64", "BE"
 	default:
-		return &Result{Title: "machore", Detail: "not a Mach-O", Severity: types.SevInfo, Tech: "machore"}, nil
+		return "", errors.New("not a Mach-O")
 	}
-	// cputype is at offset 4 (endianness-aware)
 	cpu := u32at(raw, 4, le == "LE")
 	detail := fmt.Sprintf("%s %s magic=0x%x cputype=0x%x size=%d", cls, le, magic, cpu, len(raw))
-	return &Result{Title: "machore: " + path, Detail: detail, Severity: types.SevInfo,
-		Tech: "machore", Evidence: []string{fmt.Sprintf("cputype=0x%x", cpu)}}, nil
+	return detail, nil
 }
 
 func u32at(b []byte, o int, le bool) uint32 {
