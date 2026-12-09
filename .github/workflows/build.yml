@@ -29,10 +29,10 @@ jobs:
         run: go test ./...
 
       - name: Build
-        run: go build -o redsquad ./...
+        run: go build -o redsquad .
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: redsquad-${{ matrix.os }}
-          path: redsquad
+          path: redsquad*
