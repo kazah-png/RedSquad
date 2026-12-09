@@ -35,6 +35,27 @@ func bannerListener(t *testing.T) (string, int) {
 	return host, p
 }
 
+func mustListener(t *testing.T) net.Listener {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	return ln
+}
+
+func listenPort(t *testing.T, ln net.Listener) int {
+	t.Helper()
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatalf("addr: %v", err)
+	}
+	var p int
+	_, _ = fmt.Sscan(port, &p)
+	return p
+}
+
 func TestGrabBannerPort(t *testing.T) {
 	host, port := bannerListener(t)
 	banner := grabBannerPort(context.Background(), "127.0.0.1", port, "ftp")
@@ -42,6 +63,18 @@ func TestGrabBannerPort(t *testing.T) {
 		t.Fatalf("expected FTP greeting, got %q", banner)
 	}
 	_ = host // listener bound on loopback
+}
+
+func TestProbePort(t *testing.T) {
+	// regression: probePort must not depend on http.Transport DialContext (nil)
+	listen := mustListener(t)
+	if !probePort("127.0.0.1", listenPort(t, listen)) {
+		t.Fatal("probePort should report an open listener")
+	}
+	if probePort("127.0.0.1", 1) {
+		t.Fatal("probePort should be false for a closed port")
+	}
+	_ = listen.Addr()
 }
 
 func TestTLSInfoAgainstTLSServer(t *testing.T) {

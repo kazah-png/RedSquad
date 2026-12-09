@@ -70,11 +70,35 @@ report (`report.md` / `report.html`) covering every objective.
 On finish it writes `report.md`, a visual `report.html` (severity escalation bars)
 and `data/engagement.json`; the live dashboard streams agents/grid/findings (SSE, no external deps).
 `--pacing` adds a stealth delay + jitter between agent actions. Active tools
-are configured via `--tool`/`--toolargs` (see `templates/README.md`).
+are configured via `--tool`/`--toolargs`.
+
+### Reusable campaigns (`-config`)
+Define the whole engagement — RoE window + target list — in one JSON file and
+reuse it instead of typing flags:
+```json
+{
+  "owner": "sam",
+  "scope": ["https://lab.corp/app", "10.0.0.0/24"],
+  "maxseverity": "critical",
+  "no_persistence": false,
+  "timeout": "45s",
+  "targets": [
+    { "addr": "https://lab.corp/app", "kind": "web", "agents": 8, "maxlevel": 7 },
+    { "addr": "10.0.0.5", "kind": "network", "agents": 4, "maxlevel": 6, "tool": "hydra", "toolargs": ["-L", "u.txt"] }
+  ]
+}
+```
+Run it with `./redsquad -config campaign.json`. The campaign RoE unlocks real
+behaviour: `maxseverity: critical` lets `sqli`/`rce` surface critical findings,
+and `no_persistence: false` lets the L7 `lateral`/`persistence` modules run
+(vector mapping only). See [`examples/campaign.example.json`](examples/campaign.example.json).
+Without `-config`, single/multi-target runs use `-owner`, `-maxsev` and
+`-no-persistence` flags.
 
 ## Architecture
 ```
-main.go                 entrypoint (flags, target, dashboard, run, report)
+main.go                 entrypoint (flags, config, dashboard, run, report)
+config.go               JSON campaign loader (RoE + target list)
 internal/types          Target / Authorization (RoE) / Finding / Event / Level
 internal/engine         Plugin registry + Agent loop + Orchestrator + State
 internal/dashboard      HTTP + SSE streaming UI (+ /api/history)
@@ -140,6 +164,7 @@ real vectors only.
   grab (L3) all shipped. Next: per-agent concurrency tuning, retries, stealth
   pacing profiles.
 - Per-agent concurrency tuning, retries, and stealth pacing.
+- **Reusable campaign config (`-config`) — done** (RoE + target list JSON).
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).
 - Multi-target, multi-kind engagements in one dashboard. (**done** `RunMany`)

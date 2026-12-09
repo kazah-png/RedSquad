@@ -10,8 +10,10 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -232,9 +234,13 @@ func pickParam(addr string) (string, string, error) {
 	}
 	q := u.Query()
 	if len(q) > 0 {
+		// deterministic: pick the first param in sorted order
+		names := make([]string, 0, len(q))
 		for name := range q {
-			return u.String(), name, nil
+			names = append(names, name)
 		}
+		sort.Strings(names)
+		return u.String(), names[0], nil
 	}
 	return u.Scheme + "://" + u.Host + u.Path + "?id=1", "id", nil
 }
@@ -275,7 +281,7 @@ func timedGet(ctx context.Context, u string) time.Duration {
 
 // probePort reports whether a TCP port accepts connections.
 func probePort(host string, port int) bool {
-	conn, err := httpClient.Transport.(*http.Transport).DialContext(nil, "tcp", host+":"+strconv.Itoa(port))
+	conn, err := net.DialTimeout("tcp", host+":"+strconv.Itoa(port), 1500*time.Millisecond)
 	if err != nil {
 		return false
 	}

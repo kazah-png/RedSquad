@@ -34,6 +34,10 @@ func main() {
 	toolargs := flag.String("toolargs", "", "comma-separated args for -tool")
 	timeout := flag.Duration("timeout", 90*time.Second, "engagement timeout")
 	dbPath := flag.String("db", "data/redsquad.db", "sqlite history database")
+	configPath := flag.String("config", "", "path to a JSON campaign file (overrides single-target flags)")
+	owner := flag.String("owner", "operator", "RoE owner")
+	maxSev := flag.String("maxsev", "high", "RoE max severity: info|low|medium|high|critical")
+	noPersistence := flag.Bool("no-persistence", true, "RoE: forbid persistence/lateral (L7 refuses unless false)")
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	flag.Parse()
 
@@ -44,22 +48,48 @@ func main() {
 
 	engine.Pacing = time.Duration(*pacing) * time.Millisecond
 
-	// Authorization / rules of engagement — required for any target.
-	auth := types.Authorization{
-		Owner:         "operator",
-		Scope:         []string{*targetAddr},
-		Start:         time.Now().Add(-time.Minute),
-		End:           time.Now().Add(2 * time.Hour),
-		MaxSeverity:   types.SevHigh,
-		NoPersistence: true,
+	// Authorization / rules of engagement — required for any target. When a
+	// campaign file (-config) is given it owns the RoE + target list; otherwise
+	// the standalone flags drive a single/multi-target run.
+	var targetList []*types.Target
+	if *configPath != "" {
+		cfg, err := loadConfig(*configPath)
+		if err != nil {
+			fmt.Println("err: " + err.Error())
+			os.Exit(1)
+		}
+		if cfg.Timeout != "" {
+			if d, e := time.ParseDuration(cfg.Timeout); e == nil {
+				timeout = &d
+			}
+		}
+		auth, err := cfg.Authorization(time.Now())
+		if err != nil {
+			fmt.Println("err: " + err.Error())
+			os.Exit(1)
+		}
+		targetList = cfg.BuildTargets(auth)
+	} else {
+		sev, err := parseSeverity(*maxSev)
+		if err != nil {
+			fmt.Println("err: " + err.Error())
+			os.Exit(1)
+		}
+		auth := types.Authorization{
+			Owner:         *owner,
+			Scope:         []string{*targetAddr},
+			Start:         time.Now().Add(-time.Minute),
+			End:           time.Now().Add(2 * time.Hour),
+			MaxSeverity:   sev,
+			NoPersistence: *noPersistence,
+		}
+		if !auth.Valid() {
+			fmt.Println("err: authorization window invalid")
+			os.Exit(1)
+		}
+		// Build the target list (multi-target supported).
+		targetList = buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
 	}
-	if !auth.Valid() {
-		fmt.Println("err: authorization window invalid")
-		os.Exit(1)
-	}
-
-	// Build the target list (multi-target supported).
-	targetList := buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
 
 	state := engine.NewState()
 	reg := engine.BuiltinPlugins()
@@ -93,7 +123,13 @@ func main() {
 	}()
 
 	// run the engagement
-	fmt.Printf("[+] deploying %d agents (max level %d) on %s\n", *agents, *maxLevel, *targetAddr)
+	for _, tt := range targetList {
+		n := tt.AgentCount
+		if n <= 0 {
+			n = 30
+		}
+		fmt.Printf("[+] deploying %d agents (max level %d) on %s [%s]\n", n, tt.MaxLevel, tt.Addr, tt.Kind)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 
@@ -107,8 +143,11 @@ func main() {
 
 	// report
 	reportTarget := *targetAddr
-	if len(targetList) > 1 {
-		reportTarget = fmt.Sprintf("multi-target (%d)", len(targetList))
+	switch {
+	case len(targetList) == 1:
+		reportTarget = targetList[0].Addr
+	case len(targetList) > 1:
+		reportTarget = fmt.Sprintf("multi-target (%d targets, via %s)", len(targetList), *configPath)
 	}
 	fs, ag, _ := state.Snapshot()
 	md := report.Markdown(fs, ag, reportTarget)
