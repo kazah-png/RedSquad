@@ -64,6 +64,7 @@ func BuiltinPlugins() *registry {
 	r.Add(&portScan{level: 1})
 	r.Add(&techDetect{level: 2})
 	r.Add(&revPe{level: 3})
+	r.Add(&ntdrv{level: 3}) // kernel/driver RE (lab, your own modules)
 	// higher tiers still sim until real exploit plugins land
 	r.Add(&simPlugin{name: "dirb", level: 2})
 	r.Add(&simPlugin{name: "nmap", level: 5})

@@ -62,6 +62,7 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `portscan` | 1 | network/web/service | real TCP sweep + banner grab |
 | `tech-detect` | 2 | web | fingerprints Server / X-Powered-By / cookies |
 | `revpe` | 3 | binary | static PE analysis: machine, sections, timestamp, PE32/(x64) |
+| `ntdrv` | 3 | binary (.sys) | kernel/driver RE: PE + **ntoskrnl imports**, sensitive APIs (lab) |
 
 Higher exploit/persistence tiers (L4–7) currently use simulation plugins until
 real templates are wired behind the same interface — the `Plugin` contract stays
