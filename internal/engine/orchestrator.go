@@ -14,10 +14,22 @@ type Orchestrator struct {
 	reg   *registry
 	mu    sync.Mutex
 	next  int
+	conc  chan struct{} // semaphore; nil = unlimited concurrency
 }
 
 func NewOrchestrator(state *State, reg *registry) *Orchestrator {
 	return &Orchestrator{state: state, reg: reg, next: 0}
+}
+
+// SetConcurrency caps how many agents run simultaneously per target. n<=0 = unlimited.
+func (o *Orchestrator) SetConcurrency(n int) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if n <= 0 {
+		o.conc = nil
+		return
+	}
+	o.conc = make(chan struct{}, n)
 }
 
 // agentID returns the next globally-unique agent id.
@@ -62,6 +74,10 @@ func (o *Orchestrator) runTarget(ctx context.Context, t *types.Target, wg *sync.
 		wg.Add(1)
 		go func(a string) {
 			defer wg.Done()
+			if o.conc != nil {
+				o.conc <- struct{}{}
+				defer func() { <-o.conc }()
+			}
 			agent.run(ctx, o.state)
 			o.state.SetAgent(a, "done")
 		}(aid)

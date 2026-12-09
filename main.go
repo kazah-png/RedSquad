@@ -23,7 +23,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.7.6"
+var Version = "0.7.7"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -50,6 +50,7 @@ func main() {
 	headless := flag.Bool("headless", false, "run without the dashboard; exit after the engagement (for scripts/CI)")
 	bind := flag.String("bind", "127.0.0.1", "dashboard listen address (0.0.0.0 to expose on the network)")
 	auth := flag.String("auth", "", "dashboard basic auth as user:pass (recommended when binding 0.0.0.0)")
+	concurrency := flag.Int("concurrency", 0, "max agents running simultaneously per target (0 = unlimited)")
 	flag.Parse()
 
 	if *version {
@@ -132,6 +133,7 @@ func main() {
 	state := engine.NewState()
 	reg := engine.BuiltinPlugins()
 	orch := engine.NewOrchestrator(state, reg)
+	orch.SetConcurrency(*concurrency)
 
 	// SQLite history: survives restarts and feeds the interactive charts.
 	_ = os.MkdirAll("data", 0o755)

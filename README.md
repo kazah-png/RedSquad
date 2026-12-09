@@ -52,7 +52,9 @@ Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|servi
 `--headless` skips the dashboard and exits after the engagement — use it in
 scripts/CI (the default blocks until Ctrl+C so you can review the live charts).
 The dashboard listens on `127.0.0.1` by default; use `--bind 0.0.0.0 --auth user:pass`
-to serve it on the network with Basic auth protecting every route.
+to serve it on the network with Basic auth protecting every route. `--concurrency N`
+caps how many agents hit a target simultaneously (0 = unlimited) to keep scans
+polite on shared/lab targets.
 `--db` sets the **SQLite history** path (default `data/redsquad.db`). Every
 finding and event is persisted there; the dashboard's charts (severity by
 risk, findings per target, escalation per minute) are served from

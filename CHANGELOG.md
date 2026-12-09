@@ -4,6 +4,17 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.7] - 2026-12-09
+
+### Added
+- **Agent concurrency cap**: `--concurrency N` limits how many agents hit a
+  target simultaneously (0 = unlimited). Verified: 20 agents at cap 2 complete
+  cleanly, no deadlock.
+- `templates`: CVE signatures expanded to ~40 (CVE-2021-42013, 2022-30190,
+  2021-3129, 2023-46604, 2022-40684, 2023-27350…).
+
+[0.7.7]: https://github.com/kazah-png/RedSquad/compare/v0.7.6...v0.7.7
+
 ## [0.7.6] - 2026-12-09
 
 ### Added

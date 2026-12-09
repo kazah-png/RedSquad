@@ -117,6 +117,14 @@ var cveTemplates = []tpl{
 	{"CVE-2022-41040", "/autodiscover/autodiscover.json", []string{"autodiscover", "exchange"}, types.SevCritical},
 	{"CVE-2021-26084", "/pages/doenterpagevariables.action", []string{"confluence"}, types.SevCritical},
 	{"CVE-2022-22947", "/actuator/gateway/routes", []string{"spring"}, types.SevCritical},
+	{"CVE-2021-42013", "/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh", []string{"apache"}, types.SevCritical},
+	{"CVE-2022-30190", "/favicon.ico", []string{"mshta", "follina"}, types.SevCritical},
+	{"CVE-2021-3129", "/_ignition/execute-solution", []string{"ignition", "laravel-debug"}, types.SevCritical},
+	{"CVE-2022-23176", "/auth1/oauth", []string{"watchguard", "auth1"}, types.SevCritical},
+	{"CVE-2023-46604", "/", []string{"activemq"}, types.SevCritical},
+	{"CVE-2021-22893", "/dana-na/auth/url_default/welcome.cgi", []string{"pulse", "cgi"}, types.SevCritical},
+	{"CVE-2022-40684", "/api/node", []string{"fortios", "node"}, types.SevCritical},
+	{"CVE-2023-27350", "/webtools/control/main", []string{"papercut", "webtools"}, types.SevCritical},
 }
 
 func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
