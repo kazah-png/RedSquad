@@ -16,3 +16,6 @@ data/*.db-shm
 # tooling
 .vscode/
 .idea/
+
+# editor backups
+*~
