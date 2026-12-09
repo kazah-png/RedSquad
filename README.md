@@ -38,6 +38,21 @@ go run . --demo
 ```
 Flags: `--agents 30 --maxlevel 7 --target <addr> --kind web|network|binary|service|cloud --port 8080 --timeout 90s --pacing <ms> --tool <exe> --toolargs a,b,c`.
 
+### Single target
+```
+./redsquad --target https://honeypot.corp/app --kind web --agents 8 --maxlevel 5
+```
+
+### Multi-target (mixed kinds, one dashboard)
+```
+./redsquad --targets https://a.corp/app,https://api.b.corp/v2 --kinds web,network --agents 10 --maxlevel 6
+```
+`--targets` and `--kinds` are comma-separated and parallel: element *i* of `--kinds`
+gives the kind of element *i* of `--targets` (defaults to `web` when omitted).
+`Orchestrator.RunMany` spins one state for all targets, assigns **globally unique
+agent IDs** (A01..Axn), validates RoE per target, and returns a single merged
+report (`report.md` / `report.html`) covering every objective.
+
 On finish it writes `report.md`, a visual `report.html` (severity escalation bars)
 and `data/engagement.json`; the live dashboard streams agents/grid/findings (SSE, no external deps).
 `--pacing` adds a stealth delay + jitter between agent actions. Active tools
