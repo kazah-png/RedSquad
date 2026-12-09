@@ -59,12 +59,14 @@ func (s *Server) handleHistory(w http.ResponseWriter, _ *http.Request) {
 	}
 	bySev, _ := s.store.FindingsBySeverity()
 	byTgt, _ := s.store.FindingsByTarget()
+	byTech, _ := s.store.FindingsByTech()
 	tl, _ := s.store.Timeline()
 	_ = json.NewEncoder(w).Encode(struct {
 		BySeverity []store.SevCount    `json:"bySeverity"`
 		ByTarget   []store.TargetCount `json:"byTarget"`
+		ByTech     []store.TechCount   `json:"byTech"`
 		Timeline   []store.TimePoint   `json:"timeline"`
-	}{BySeverity: bySev, ByTarget: byTgt, Timeline: tl})
+	}{BySeverity: bySev, ByTarget: byTgt, ByTech: byTech, Timeline: tl})
 }
 
 func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {

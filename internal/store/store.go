@@ -147,6 +147,30 @@ type SevCount struct {
 	Count    int    `json:"count"`
 }
 
+// TechCount ranks findings by technique.
+type TechCount struct {
+	Tech  string `json:"tech"`
+	Count int    `json:"count"`
+}
+
+// FindingsByTech returns finding counts grouped by technique, descending.
+func (s *Store) FindingsByTech() ([]TechCount, error) {
+	rows, err := s.db.Query(`SELECT tech, COUNT(*) FROM findings GROUP BY tech ORDER BY COUNT(*) DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []TechCount{}
+	for rows.Next() {
+		var tc TechCount
+		if err := rows.Scan(&tc.Tech, &tc.Count); err != nil {
+			return nil, err
+		}
+		out = append(out, tc)
+	}
+	return out, rows.Err()
+}
+
 // FindingsBySeverity returns the count of stored findings grouped by severity.
 func (s *Store) FindingsBySeverity() ([]SevCount, error) {
 	rows, err := s.db.Query(

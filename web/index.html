@@ -42,6 +42,7 @@
         <div style="flex:1;min-width:220px;height:200px"><canvas id="ch-sev"></canvas></div>
         <div style="flex:1;min-width:220px;height:200px"><canvas id="ch-tgt"></canvas></div>
         <div style="flex:1;min-width:260px;height:200px"><canvas id="ch-tl"></canvas></div>
+        <div style="flex:1;min-width:260px;height:200px"><canvas id="ch-tech"></canvas></div>
       </div>
     </div>
     <div class="panel"><h2>Agent grid</h2><div class="grid" id="grid"></div></div>
@@ -112,7 +113,7 @@ es.onmessage=(e)=>{
 function bump(id,n){ const el=document.getElementById(id); el.textContent=+el.textContent+n; }
 
 // ---- charts: SQLite-backed /api/history ----
-let chSev,chTgt,chTl;
+let chSev,chTgt,chTl,chTech;
 const SEVMAP={info:'#7d8a99',low:'#a5d6a7',medium:'#ffe082',high:'#ff8a80',critical:'#ff5252'};
 const SEVORDER=['info','low','medium','high','critical'];
 function loadHistory(){
@@ -131,6 +132,10 @@ function loadHistory(){
     chTl=(chTl||new Chart(document.getElementById('ch-tl'),{type:'line',options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}},data:{labels:tl.map(t=>t.at.slice(11)+'Z'),datasets:[{label:'severity events/min',data:tl.map(t=>t.count),borderColor:'#ffab40',tension:.25,fill:false}]}}));
     chTl.data.labels=tl.map(t=>t.at.slice(11)+'Z'); chTl.data.datasets[0].data=tl.map(t=>t.count);
     chTl.update();
+    const techs=(h.byTech||[]).slice(0,14);
+    chTech=(chTech||new Chart(document.getElementById('ch-tech'),{type:'bar',indexAxis:'y',options:{plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}},maintainAspectRatio:false}}));
+    chTech.data={labels:techs.map(x=>x.tech),datasets:[{label:'findings',data:techs.map(x=>x.count),backgroundColor:'#a5d6a7'}]};
+    chTech.update();
   }).catch(()=>{});
 }
 function short(t){ const s=(t||''); return s.length>18? s.slice(0,18)+'…': s; }

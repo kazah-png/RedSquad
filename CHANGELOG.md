@@ -4,6 +4,15 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.6] - 2026-12-09
+
+### Added
+- **Per-technique analytics**: `store.FindingsByTech` + `/api/history` now include
+  `byTech`; the dashboard gains a horizontal bar chart of the top techniques
+  (which plugin produced what).
+
+[0.7.6]: https://github.com/kazah-png/RedSquad/compare/v0.7.5...v0.7.6
+
 ## [0.7.5] - 2026-12-09
 
 ### Added
