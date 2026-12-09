@@ -4,6 +4,20 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.7.0] - 2026-12-09
+
+### Added
+- **`-headless` flag**: run without the dashboard and **exit after the
+  engagement** — makes redsquad usable in scripts and CI (previously it blocked
+  forever waiting on the dashboard keep-alive).
+- **GitHub project polish**: release/downloads badges, issue templates
+  (bug / feature) + issue config pointing to the security policy.
+
+### Changed
+- `-version` reports `0.7.0`.
+
+[0.7.0]: https://github.com/kazah-png/RedSquad/compare/v0.6.0...v0.7.0
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

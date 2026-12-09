@@ -22,7 +22,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.6.0"
+var Version = "0.7.0"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -46,6 +46,7 @@ func main() {
 	exportPrefix := flag.String("export", "", "write consolidated findings to <prefix>.json and <prefix>.csv (from SQLite history)")
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	version := flag.Bool("version", false, "print build version and exit")
+	headless := flag.Bool("headless", false, "run without the dashboard; exit after the engagement (for scripts/CI)")
 	flag.Parse()
 
 	if *version {
@@ -151,10 +152,14 @@ func main() {
 		dash.UseStore(st)
 	}
 	serveErr := make(chan error, 1)
-	go func() {
-		fmt.Printf("[+] dashboard on http://localhost:%s\n", *port)
-		serveErr <- http.ListenAndServe(":"+*port, dash.Handler())
-	}()
+	if *headless {
+		fmt.Printf("[+] headless mode: dashboard disabled\n")
+	} else {
+		go func() {
+			fmt.Printf("[+] dashboard on http://localhost:%s\n", *port)
+			serveErr <- http.ListenAndServe(":"+*port, dash.Handler())
+		}()
+	}
 
 	// run the engagement
 	for _, tt := range targetList {
@@ -203,6 +208,10 @@ func main() {
 	}
 	fmt.Printf("[+] done: %d findings (%d targets) -> report.md / report.html / data/engagement.json\n", len(fs), len(targetList))
 
+	if *headless {
+		fmt.Println("[+] done: returning (headless)")
+		return
+	}
 	// Keep the dashboard up so the engagement/history can be reviewed live
 	// (charts are backed by SQLite and survive restarts). Ctrl+C to exit.
 	fmt.Printf("[+] dashboard staying up for review on http://localhost:%s (Ctrl+C to stop)\n", *port)
