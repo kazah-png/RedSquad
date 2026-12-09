@@ -100,6 +100,8 @@ authorization. Persistence/lateral are disabled by default (`NoPersistence`).
 | `elfre` | 3 | binary | cross-platform ELF header parse |
 | `machore` | 3 | binary | cross-platform Mach-O header parse |
 | `cvepath` | 4 | web | CVE-driven endpoint signatures (risky paths) |
+| `fuzz` | 4 | web | real HTTP path/method fuzzer (embedded wordlist, status flags) |
+| `templates` | 4 | web | mini nuclei-style CVE signature matching (path + keyword) |
 | `exportpe` | 4 | binary | PE export table (DLL/driver functions) |
 | `sections` | 4 | binary | PE section layout (name@va size) |
 | `exetool` | 5 | any | invoke installed offensive tools (msfconsole/hydra/sqlmap/impacket) |
@@ -121,8 +123,9 @@ acting. They never deploy persistence — on a fully authorized lab they map the
 real vectors only.
 
 ## Roadmap
-- Real plugins: SQLi/XSS/RCE (L6) + RoE-gated lateral/persistence (L7) — **done**;
-  next: HTTP fuzz, nuclei-style CVE template matching behind `engine.Plugin`.
+- Real plugins — **done**: everything from recon to L7 exploitation;
+  HTTP fuzz + nuclei-style CVE templates (L4) shipped. Next: per-agent tuning,
+  retries, protocol-aware modules (SMTP/SSH/Redis banner + handshake).
 - Per-agent concurrency tuning, retries, and stealth pacing.
 - **Persistent findings DB + trend/escalation charts — done** (SQLite via
   `internal/store`, histogram/target/timeline charts on the dashboard).

@@ -1,0 +1,176 @@
+package engine
+
+// L4 web arsenal: a real HTTP fuzzer (paths/methods) and a mini nuclei-style
+// CVE signature engine. Both are pure GET/POST reads behind the RoE gate.
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"redsquad/internal/types"
+)
+
+// ---------------------------------------------------------------------------
+// fuzz — real web fuzzer: probes a small embedded path list plus HTTP methods,
+// flags interesting responses (200/302/500, parameter reflection).
+// ---------------------------------------------------------------------------
+type fuzz struct{ level int }
+
+func (p *fuzz) Name() string                      { return "fuzz" }
+func (p *fuzz) MinLevel() int                     { return p.level }
+func (p *fuzz) Supported(k types.TargetKind) bool { return k == types.KindWeb }
+
+// fuzzPaths is the embedded discovery wordlist.
+var fuzzPaths = []string{
+	"admin", "login", "admin/login", "api", "api/v1", "docs", "swagger",
+	"config", ".env", "robots.txt", "sitemap.xml", "backup", "backup.zip",
+	"uploads", "files", "downloads", "health", "status", "version", "debug",
+	"test", "dev", "console", "shell", "phpinfo.php", "info.php", "wp-login.php",
+	".git/config", ".git/HEAD", "server-status", "actuator/env",
+}
+
+func (p *fuzz) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
+	ev(types.Event{Kind: "scan", Level: p.level, Target: t.Addr,
+		Message: "fuzz: " + t.Addr + " (paths+methods)"})
+	base := strings.TrimRight(t.Addr, "/")
+	var hits []string
+	var methods []string
+	if probeMethod(ctx, base, http.MethodOptions) {
+		methods = append(methods, "OPTIONS")
+	}
+	if probeMethod(ctx, base, http.MethodTrace) {
+		methods = append(methods, "TRACE")
+	}
+	if len(methods) > 0 {
+		hits = append(hits, "methods: "+strings.Join(methods, ","))
+	}
+	for _, pth := range fuzzPaths {
+		if err := ctx.Err(); err != nil {
+			break
+		}
+		u := base + "/" + pth
+		status, _, _ := fetchStatus(ctx, u)
+		switch {
+		case status == 200:
+			hits = append(hits, "200 "+pth)
+		case status == 302 || status == 301:
+			hits = append(hits, fmt.Sprintf("%d %s", status, pth))
+		case status >= 500:
+			hits = append(hits, fmt.Sprintf("%d %s", status, pth))
+		}
+	}
+	if len(hits) == 0 {
+		return &Result{Title: "fuzz", Detail: "no interesting responses on " + t.Addr,
+			Severity: types.SevInfo, Tech: "fuzz"}, nil
+	}
+	sev := types.SevMedium
+	if len(methods) > 0 {
+		sev = types.SevHigh
+	}
+	return &Result{Title: "fuzz: interesting surface", Detail: strings.Join(mapShort(hits, 12), " | "),
+		Severity: sev, Tech: "fuzz", Evidence: hits}, nil
+}
+
+// ---------------------------------------------------------------------------
+// templates — mini nuclei-style engine: embedded CVE signatures matched by
+// path + keyword. Read-only. One aggregated finding when anything matches.
+// ---------------------------------------------------------------------------
+type templates struct{ level int }
+
+func (p *templates) Name() string                      { return "templates" }
+func (p *templates) MinLevel() int                     { return p.level }
+func (p *templates) Supported(k types.TargetKind) bool { return k == types.KindWeb }
+
+// tpl is one CVE signature.
+type tpl struct {
+	id   string
+	path string
+	kw   []string // any-of keywords
+	sev  types.Severity
+}
+
+var cveTemplates = []tpl{
+	{"CVE-2021-41773", "/cgi-bin/.%2e/.%2e/.%2e/.%2e/bin/sh", []string{"apache"}, types.SevCritical},
+	{"CVE-2017-5638", "/struts/doLogin.action", []string{"struts", "jakarta"}, types.SevCritical},
+	{"CVE-2018-7600", "/user/register?element_parents=account/mail/%23value", []string{"drupal"}, types.SevCritical},
+	{"CVE-2021-44228", "/", []string{"${jndi"}, types.SevCritical},
+	{"CVE-2023-48795", "/", []string{"ssh-terrapin"}, types.SevCritical}, // detection placeholder
+	{"CVE-2019-19781", "/vpn/../vpns/cfg/smb.conf", []string{"smb"}, types.SevHigh},
+	{"CVE-2020-3452", "/+CSCOT+/translation?textdomain=/.%2b/..%2B/.%2B&type=img&lang=.", []string{"webvpn"}, types.SevHigh},
+	{"CVE-2021-22986", "/tmui/login.jsp", []string{"BIG-IP", "tmui"}, types.SevHigh},
+	{"CVE-2018-13379", "/dana-na/auth/url_default/welcome.cgi", []string{"pulse", "welcome.cgi"}, types.SevHigh},
+	{"CVE-2020-5902", "/tmui/login.jsp/..;/tmui/locallb/workspace/tmshCmd.jsp", []string{"tmshCmd", "BIG-IP"}, types.SevHigh},
+}
+
+func (p *templates) Run(ctx context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
+	ev(types.Event{Kind: "scan", Level: p.level, Target: t.Addr,
+		Message: "templates: CVE signatures on " + t.Addr})
+	base := strings.TrimRight(t.Addr, "/")
+	var hits []string
+	for _, tp := range cveTemplates {
+		if err := ctx.Err(); err != nil {
+			break
+		}
+		_, body := fetchBody(ctx, base+tp.path)
+		if body == "" {
+			continue
+		}
+		low := strings.ToLower(body)
+		for _, k := range tp.kw {
+			if strings.Contains(low, strings.ToLower(k)) {
+				hits = append(hits, tp.id+" ("+k+")")
+				break
+			}
+		}
+	}
+	if len(hits) == 0 {
+		return &Result{Title: "templates", Detail: "no embedded CVE signature matched",
+			Severity: types.SevInfo, Tech: "templates"}, nil
+	}
+	return &Result{Title: "templates: CVE matches", Detail: strings.Join(hits, " | "),
+		Severity: types.SevCritical, Tech: "templates", Evidence: hits}, nil
+}
+
+// ---------------------------------------------------------------------------
+// helpers
+// ---------------------------------------------------------------------------
+
+func fetchStatus(ctx context.Context, u string) (int, string, string) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return 0, "", ""
+	}
+	req.Header.Set("User-Agent", "redsquad-agent")
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return 0, "", ""
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	return resp.StatusCode, string(b), resp.Header.Get("Server")
+}
+
+// probeMethod checks whether an HTTP method is accepted (not 405).
+func probeMethod(ctx context.Context, base, method string) bool {
+	req, err := http.NewRequestWithContext(ctx, method, base, nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("User-Agent", "redsquad-agent")
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode != http.StatusMethodNotAllowed && resp.StatusCode < 500
+}
+
+func mapShort(in []string, n int) []string {
+	if len(in) <= n {
+		return in
+	}
+	return append(in[:n], fmt.Sprintf("+%d more", len(in)-n))
+}

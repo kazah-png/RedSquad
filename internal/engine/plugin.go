@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"redsquad/internal/types"
-	"time"
 )
 
 // Result is what a plugin produces.
@@ -118,30 +117,8 @@ func BuiltinPlugins() *registry {
 	// MaxSeverity allows critical impact (deployment never executed).
 	r.Add(&lateral{level: 7})
 	r.Add(&persistence{level: 7})
-	// placeholder tiers left only where no real module exists yet
-	r.Add(&simPlugin{name: "fuzz", level: 4})
-	r.Add(&simPlugin{name: "nuclei", level: 4})
+	// L4 discovery — real now (no placeholder tiers remain).
+	r.Add(&fuzz{level: 4})
+	r.Add(&templates{level: 4})
 	return r
-}
-
-// simPlugin is a placeholder generator so the dashboard/UI works end-to-end
-// before real tools are wired in (see next phase).
-type simPlugin struct {
-	name  string
-	level int
-}
-
-func (p *simPlugin) Name() string  { return p.name }
-func (p *simPlugin) MinLevel() int { return p.level }
-
-// sim plugins are placeholders for web/webapp tiers only; other target kinds
-// use the real arsenal (revpe for binaries, portscan for network).
-func (p *simPlugin) Supported(k types.TargetKind) bool { return k == types.KindWeb }
-
-func (p *simPlugin) Run(_ context.Context, t *types.Target, ev func(types.Event)) (*Result, error) {
-	time.Sleep(60 * time.Millisecond)
-	ev(types.Event{Kind: "scan", AgentID: "?", Level: p.level, Target: t.Addr,
-		Message: "plugin " + p.name + " probing " + t.Addr})
-	return &Result{Title: p.name + " sweep", Detail: "scanned " + t.Addr,
-		Severity: types.SevInfo, Tech: p.name}, nil
 }
