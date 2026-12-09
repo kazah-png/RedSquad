@@ -39,6 +39,7 @@ func main() {
 	owner := flag.String("owner", "operator", "RoE owner")
 	maxSev := flag.String("maxsev", "high", "RoE max severity: info|low|medium|high|critical")
 	noPersistence := flag.Bool("no-persistence", true, "RoE: forbid persistence/lateral (L7 refuses unless false)")
+	exportPrefix := flag.String("export", "", "write consolidated findings to <prefix>.json and <prefix>.csv (from SQLite history)")
 	list := flag.Bool("list", false, "print the arsenal inventory and exit")
 	flag.Parse()
 
@@ -174,6 +175,15 @@ func main() {
 	_ = os.WriteFile("report.md", []byte(md), 0o644)
 	_ = state.Save("data/engagement.json")
 	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, reportTarget)), 0o644)
+	if *exportPrefix != "" && st != nil {
+		if all, e := st.Findings(); e == nil {
+			_ = os.WriteFile(*exportPrefix+".json", report.JSON(all), 0o644)
+			_ = os.WriteFile(*exportPrefix+".csv", report.CSV(all), 0o644)
+			fmt.Printf("[+] export: %d findings -> %s.json / %s.csv\n", len(all), *exportPrefix, *exportPrefix)
+		} else {
+			fmt.Printf("[!] export skipped: %v\n", e)
+		}
+	}
 	fmt.Printf("[+] done: %d findings (%d targets) -> report.md / report.html / data/engagement.json\n", len(fs), len(targetList))
 
 	// Keep the dashboard up so the engagement/history can be reviewed live

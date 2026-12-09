@@ -111,6 +111,36 @@ func (s *Store) AddEvent(e types.Event) error {
 	return err
 }
 
+// Findings returns every stored finding, newest first.
+func (s *Store) Findings() ([]types.Finding, error) {
+	rows, err := s.db.Query(
+		`SELECT id, fid, agent, target, level, title, detail, severity, tech, evidence, at
+		 FROM findings ORDER BY at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []types.Finding{}
+	for rows.Next() {
+		var f types.Finding
+		var rowID int
+		var ev, at string
+		if err := rows.Scan(&rowID, &f.ID, &f.AgentID, &f.Target, &f.Level, &f.Title,
+			&f.Detail, &f.Severity, &f.Tech, &ev, &at); err != nil {
+			return nil, err
+		}
+		var evArr []string
+		if e := json.Unmarshal([]byte(ev), &evArr); e == nil {
+			f.Evidence = evArr
+		}
+		if tm, e := time.Parse(time.RFC3339Nano, at); e == nil {
+			f.At = tm
+		}
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
 // SevCount is one slice of the severity histogram.
 type SevCount struct {
 	Severity string `json:"severity"`

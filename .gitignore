@@ -19,3 +19,6 @@ data/*.db-shm
 
 # editor backups
 *~
+
+# export output
+out.*

@@ -69,6 +69,8 @@ report (`report.md` / `report.html`) covering every objective.
 
 On finish it writes `report.md`, a visual `report.html` (severity escalation bars)
 and `data/engagement.json`; the live dashboard streams agents/grid/findings (SSE, no external deps).
+Use `-export <prefix>` to also write a consolidated `<prefix>.json` + `<prefix>.csv`
+of all findings from the SQLite history for ingestion into other tooling.
 `--pacing` adds a stealth delay + jitter between agent actions. Active tools
 are configured via `--tool`/`--toolargs`.
 
