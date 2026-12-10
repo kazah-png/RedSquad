@@ -4,6 +4,15 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.8.2] - 2026-12-10
+
+### Docs
+- New `docs/` set: **ARCHITECTURE** (packages, RoE gate, agent loop, plugins),
+  **DEPLOYMENT** (build/run/expose/schedule/release + flag reference),
+  **INTEL** (feeds, mkfeed, keeping signatures current). Linked from the README.
+
+[0.8.2]: https://github.com/kazah-png/RedSquad/compare/v0.8.1...v0.8.2
+
 ## [0.8.1] - 2026-12-10
 
 ### Added

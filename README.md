@@ -14,6 +14,8 @@ New here? Read [CONTRIBUTING](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md) before opening a PR, and see
 [SECURITY](SECURITY.md) for the private vulnerability-reporting path.
 
+**Docs:** [ARCHITECTURE](docs/ARCHITECTURE.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [INTEL](docs/INTEL.md)
+
 ---
 
 A modular, agent-based penetration-testing harness. It spawns a squad of
