@@ -46,3 +46,19 @@ func TestLoadIOCFile(t *testing.T) {
 		t.Fatalf("expected +2 IOCs, got=%d total=%d", got, len(extraIOCs))
 	}
 }
+
+func TestFeedDedup(t *testing.T) {
+	dedup := `{"cves":[{"id":"CVE-7777-0001","path":"/d","keywords":["dd"],"severity":"high"}]}`
+	p := writeFeed(t, dedup)
+	n1, err := LoadTemplateFile(p)
+	if err != nil {
+		t.Fatalf("load1: %v", err)
+	}
+	n2, err := LoadTemplateFile(p)
+	if err != nil {
+		t.Fatalf("load2: %v", err)
+	}
+	if n1 != 1 || n2 != 0 {
+		t.Fatalf("expected dedup (1 then 0), got %d then %d", n1, n2)
+	}
+}

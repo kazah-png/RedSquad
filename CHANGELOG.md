@@ -4,6 +4,19 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.8.1] - 2026-12-10
+
+### Added
+- **Feed validation + dedup**: `-cvefile` / `-iocfile` loads now reject
+  duplicates (vs embedded + already-loaded) and malformed entries.
+- **`tools/mkfeed`**: build feed JSON from simple TSV (CVE or IOC) — the easy
+  path to keeping the signatures current.
+
+### Tests
+- feed dedup (second load of same ids adds 0).
+
+[0.8.1]: https://github.com/kazah-png/RedSquad/compare/v0.8.0...v0.8.1
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

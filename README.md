@@ -57,7 +57,9 @@ caps how many agents hit a target simultaneously (0 = unlimited) to keep scans
 polite on shared/lab targets. `--cvefile feed.json` and `--iocfile feed.json`
 load extra CVE signatures / IOC indicators at runtime (see
 `examples/cve.feed.example.json`, `examples/ioc.feed.example.json`) — the way to
-consume up-to-date NVD/EPSS or custom feeds without rebuilding.
+consume up-to-date NVD/EPSS or custom feeds without rebuilding. Build feeds from
+simple TSV with `go run ./tools/mkfeed -out feed.json < cves.tsv`
+(`id<TAB>path<TAB>kw,kw<TAB>severity`) or `-kind ioc` for indicators.
 `--db` sets the **SQLite history** path (default `data/redsquad.db`). Every
 finding and event is persisted there; the dashboard's charts (severity by
 risk, findings per target, escalation per minute) are served from
