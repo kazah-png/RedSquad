@@ -53,6 +53,7 @@ func main() {
 	concurrency := flag.Int("concurrency", 0, "max agents running simultaneously per target (0 = unlimited)")
 	cvefile := flag.String("cvefile", "", "JSON file of extra CVE signatures (feed without rebuilding)")
 	iocfile := flag.String("iocfile", "", "JSON file of extra IOC indicators (feed without rebuilding)")
+	checkConfig := flag.Bool("check-config", false, "validate -config / RoE and exit (no run)")
 	flag.Parse()
 
 	if *version {
@@ -146,6 +147,38 @@ func main() {
 		}
 		// Build the target list (multi-target supported).
 		targetList = buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
+	}
+
+	if *checkConfig {
+		inScope, outScope := 0, 0
+		for _, t := range targetList {
+			if engine.InScope(t.Addr, t.Auth.Scope) {
+				inScope++
+			} else {
+				outScope++
+			}
+		}
+		sev := "?"
+		np := true
+		if len(targetList) > 0 {
+			sev = string(targetList[0].Auth.MaxSeverity)
+			np = targetList[0].Auth.NoPersistence
+		}
+		fmt.Printf("config check: %d target(s), %d in-scope, %d out-of-scope | maxseverity=%s no_persistence=%v\n",
+			len(targetList), inScope, outScope, sev, np)
+		for _, t := range targetList {
+			flag := "ok"
+			if !engine.InScope(t.Addr, t.Auth.Scope) {
+				flag = "OUT-OF-SCOPE"
+			}
+			fmt.Printf("  - %s [%s] %s\n", t.Addr, t.Kind, flag)
+		}
+		if outScope > 0 {
+			fmt.Println("config check: FAIL (targets outside declared scope will be refused)")
+			os.Exit(1)
+		}
+		fmt.Println("config check: ok")
+		return
 	}
 
 	state := engine.NewState()
