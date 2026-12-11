@@ -25,6 +25,16 @@ python3 -m http.server 8081 &
 
 ## 3. Run the demo
 
+**Zero-setup option** — redsquad spins up its own vulnerable lab on loopback,
+scans it, and stops. No external target needed, fully authorized:
+
+```bash
+./redsquad --selfhost-lab --headless --maxlevel 6 --agents 3
+# -> selfhost lab up; ~66 findings (chain, XSS, SQLi, dirb…); writes report.md
+```
+
+Or use your own local HTTP services:
+
 ```bash
 ./redsquad \
   --targets http://127.0.0.1:8080,http://127.0.0.1:8081 \

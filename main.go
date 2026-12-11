@@ -19,6 +19,7 @@ import (
 	"redsquad/internal/report"
 	"redsquad/internal/store"
 	"redsquad/internal/types"
+	"redsquad/internal/vulnlab"
 )
 
 // Version is the semantic version of the build. It is a var so release tooling
@@ -54,6 +55,8 @@ func main() {
 	cvefile := flag.String("cvefile", "", "JSON file of extra CVE signatures (feed without rebuilding)")
 	iocfile := flag.String("iocfile", "", "JSON file of extra IOC indicators (feed without rebuilding)")
 	checkConfig := flag.Bool("check-config", false, "validate -config / RoE and exit (no run)")
+	selfhost := flag.Bool("selfhost-lab", false, "spin up an internal vulnerable lab target, scan it, then exit (demo)")
+	selfhostPort := flag.Int("selfhost-port", 8087, "port for --selfhost-lab (0 = ephemeral)")
 	flag.Parse()
 
 	if *version {
@@ -147,6 +150,24 @@ func main() {
 		}
 		// Build the target list (multi-target supported).
 		targetList = buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
+	}
+
+	if *selfhost {
+		lab, err := vulnlab.Start(*selfhostPort)
+		if err != nil {
+			fmt.Println("err: selfhost lab: " + err.Error())
+			os.Exit(1)
+		}
+		defer lab.Close()
+		sev, _ := parseSeverity(*maxSev)
+		auth := types.Authorization{
+			Owner: *owner, Scope: []string{lab.URL},
+			Start: time.Now().Add(-time.Minute), End: time.Now().Add(2 * time.Hour),
+			MaxSeverity: sev, NoPersistence: *noPersistence,
+		}
+		targetList = []*types.Target{{ID: "TGT-LAB", Name: "selfhost-lab", Kind: types.KindWeb,
+			Addr: lab.URL, Auth: auth, AgentCount: *agents, MaxLevel: *maxLevel}}
+		fmt.Printf("[+] selfhost lab up at %s (loopback, authorized)\n", lab.URL)
 	}
 
 	if *checkConfig {
