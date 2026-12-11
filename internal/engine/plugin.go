@@ -47,9 +47,7 @@ func (r *registry) Add(p Plugin) {
 func (r *registry) AtLevel(level int) []Plugin {
 	out := make([]Plugin, 0)
 	for l := 1; l <= level; l++ {
-		for _, p := range r.byLevel[l] {
-			out = append(out, p)
-		}
+		out = append(out, r.byLevel[l]...)
 	}
 	return out
 }

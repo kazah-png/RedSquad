@@ -201,11 +201,8 @@ func (p *persistence) Run(ctx context.Context, t *types.Target, ev func(types.Ev
 	ev(types.Event{Kind: "exploit", Level: p.level, Target: t.Addr,
 		Message: "persistence: enumerating vectors on " + t.Addr})
 	// Real (authorized) persistence-vector inventory on a lab binary/host.
-	var vectors []string
-	for _, v := range []string{"autorun/startup entries", "scheduled tasks", "service binary paths",
-		"cron/systemd units", "logon scripts", "registry Run keys"} {
-		vectors = append(vectors, v)
-	}
+	vectors := []string{"autorun/startup entries", "scheduled tasks", "service binary paths",
+		"cron/systemd units", "logon scripts", "registry Run keys"}
 	return &Result{Title: "persistence: candidate vectors", Detail: strings.Join(vectors, "; "),
 		Severity: types.SevHigh, Tech: "persistence", Evidence: vectors}, nil
 }

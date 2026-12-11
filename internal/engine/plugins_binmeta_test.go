@@ -42,7 +42,7 @@ func TestSectionPacker(t *testing.T) {
 // sampleBin returns a real OS binary to analyze, or "" if none is available.
 func sampleBin(t *testing.T) string {
 	t.Helper()
-	candidates := []string{}
+	var candidates []string
 	switch runtime.GOOS {
 	case "windows":
 		candidates = []string{`C:\Windows\System32\notepad.exe`}

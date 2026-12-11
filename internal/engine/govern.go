@@ -60,12 +60,12 @@ func NewControl(state *State) *Control {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Control{
 		ctx: ctx, cancel: cancel, state: state,
-		approve:  make(chan ApprovalRequest, 64),
-		pending:  map[string]bool{},
-		approved: map[string]bool{},
-		denied:   map[string]bool{},
-		enabled:  false, // ApprovalGate off by default; enable via SetApprovals
-		gateLevel: 5,    // L5+ (exploit-advanced/lateral) is the intrusive boundary
+		approve:   make(chan ApprovalRequest, 64),
+		pending:   map[string]bool{},
+		approved:  map[string]bool{},
+		denied:    map[string]bool{},
+		enabled:   false, // ApprovalGate off by default; enable via SetApprovals
+		gateLevel: 5,     // L5+ (exploit-advanced/lateral) is the intrusive boundary
 	}
 }
 
@@ -218,4 +218,3 @@ func splitKey(key string) (string, int) {
 	}
 	return key, 0
 }
-

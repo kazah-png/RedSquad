@@ -16,9 +16,9 @@ import (
 // AuditJSON renders the full audit trail as an indented JSON document.
 func AuditJSON(entries []store.AuditEntry) []byte {
 	doc := struct {
-		Exported string              `json:"exported"`
-		Count    int                 `json:"count"`
-		Audit    []store.AuditEntry  `json:"audit"`
+		Exported string             `json:"exported"`
+		Count    int                `json:"count"`
+		Audit    []store.AuditEntry `json:"audit"`
 	}{Exported: time.Now().UTC().Format(time.RFC3339), Count: len(entries), Audit: entries}
 	b, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
