@@ -15,6 +15,7 @@ type Agent struct {
 	target *types.Target
 	reg    *registry
 	send   func(types.Event, *types.Finding)
+	ctrl   *Control
 }
 
 // run executes the agent loop against a target.
@@ -28,6 +29,9 @@ func (a *Agent) run(ctx context.Context, state *State) {
 	for lvl <= a.target.MaxLevel {
 		if err := ctx.Err(); err != nil {
 			return
+		}
+		if a.ctrl != nil && !a.ctrl.Gate(ctx, a.target.Addr, lvl, a.ID) {
+			return // denied / killed at gate
 		}
 		plugins := a.reg.AtLevel(lvl)
 		a.send(types.Event{Kind: "level", Level: lvl, Target: a.target.Addr,
@@ -48,6 +52,13 @@ func (a *Agent) run(ctx context.Context, state *State) {
 				e.Level = lvl
 				e.Target = a.target.Addr
 				a.send(e, nil)
+			}
+			// Dry-run: simulate the tool without touching the target. The agent still
+			// walks the ladder and gates, so the audit trail and approval flow are
+			// exercised end-to-end without launching real commands.
+			if IsDryRun() {
+				ev(types.Event{Kind: "simulated", Message: "dry-run: simulated " + p.Name() + " (no target contact)"})
+				continue
 			}
 			res, _ := runWithRetry(ctx, p, a.target, ev, prof)
 			if res != nil {

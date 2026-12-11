@@ -15,11 +15,18 @@ type Orchestrator struct {
 	mu    sync.Mutex
 	next  int
 	conc  chan struct{} // semaphore; nil = unlimited concurrency
+	ctrl  *Control
 }
 
 func NewOrchestrator(state *State, reg *registry) *Orchestrator {
-	return &Orchestrator{state: state, reg: reg, next: 0}
+	return &Orchestrator{state: state, reg: reg, next: 0, ctrl: NewControl(state)}
 }
+
+// Control exposes the approval gate + kill switch to main/dashboard.
+func (o *Orchestrator) Control() *Control { return o.ctrl }
+
+// Kill aborts every agent immediately (Kill Switch).
+func (o *Orchestrator) Kill(reason string) { o.ctrl.Kill(reason) }
 
 // SetConcurrency caps how many agents run simultaneously per target. n<=0 = unlimited.
 func (o *Orchestrator) SetConcurrency(n int) {
@@ -53,6 +60,18 @@ func valid(t *types.Target) string {
 	return ""
 }
 
+// CheckTarget audits a target against the strict RoE middleware and returns a
+// refusal message, or an empty string if the target may be engaged.
+func CheckTarget(t *types.Target) string {
+	if msg := valid(t); msg != "" {
+		return msg
+	}
+	if ok, reason := CheckAction(t.Addr, t.Auth); !ok {
+		return fmt.Sprintf("target %s refused: %s", t.ID, reason)
+	}
+	return ""
+}
+
 // runTarget spawns the target's agents (goroutines) into the shared state.
 func (o *Orchestrator) runTarget(ctx context.Context, t *types.Target, wg *sync.WaitGroup) {
 	count := t.AgentCount
@@ -70,6 +89,7 @@ func (o *Orchestrator) runTarget(ctx context.Context, t *types.Target, wg *sync.
 			target: t,
 			reg:    o.reg,
 			send:   func(e types.Event, _ *types.Finding) { o.state.Push(e) },
+			ctrl:   o.ctrl,
 		}
 		wg.Add(1)
 		go func(a string) {

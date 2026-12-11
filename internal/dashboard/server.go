@@ -15,6 +15,7 @@ import (
 type Server struct {
 	state *engine.State
 	store *store.Store
+	ctrl  *engine.Control
 	index []byte
 }
 
@@ -24,6 +25,9 @@ func NewServer(state *engine.State, index []byte) *Server {
 
 // UseStore connects the historical DB so the dashboard can render chart data.
 func (s *Server) UseStore(st *store.Store) { s.store = st }
+
+// UseControl connects the approval gate + kill switch to the API.
+func (s *Server) UseControl(c *engine.Control) { s.ctrl = c }
 
 // Handler wires the routes.
 func (s *Server) Handler() http.Handler {
@@ -35,6 +39,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/history", s.handleHistory)
 	mux.HandleFunc("/api/findings", s.handleFindings)
+	mux.HandleFunc("/api/pending", s.handlePending)
+	mux.HandleFunc("/api/approve", s.handleApprove)
+	mux.HandleFunc("/api/kill", s.handleKill)
+	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/events", s.handleEvents)
 	return mux
 }
@@ -48,6 +56,58 @@ func (s *Server) handleFindings(w http.ResponseWriter, _ *http.Request) {
 	}
 	fs, _ := s.store.Findings()
 	_ = json.NewEncoder(w).Encode(fs)
+}
+
+// handlePending lists approval-gate keys waiting for an operator.
+func (s *Server) handlePending(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.ctrl == nil {
+		_, _ = w.Write([]byte(`[]`))
+		return
+	}
+	_ = json.NewEncoder(w).Encode(s.ctrl.Pending())
+}
+
+// handleApprove approves a gated key: /api/approve?key=T@L&actor=x
+func (s *Server) handleApprove(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	key := r.URL.Query().Get("key")
+	actor := r.URL.Query().Get("actor")
+	if key == "" || s.ctrl == nil {
+		http.Error(w, "need ?key=", http.StatusBadRequest)
+		return
+	}
+	if actor == "" {
+		actor = "dashboard"
+	}
+	s.ctrl.Approve(key, actor)
+	_, _ = w.Write([]byte(`{"approved":"` + key + `"}`))
+}
+
+// handleKill pulls the kill switch: /api/kill?reason=…
+func (s *Server) handleKill(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.ctrl == nil {
+		http.Error(w, "no control", http.StatusInternalServerError)
+		return
+	}
+	reason := r.URL.Query().Get("reason")
+	if reason == "" {
+		reason = "operator (dashboard)"
+	}
+	s.ctrl.Kill(reason)
+	_, _ = w.Write([]byte(`{"kill":"acknowledged"}`))
+}
+
+// handleAudit returns the full immutable audit trail.
+func (s *Server) handleAudit(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.store == nil {
+		_, _ = w.Write([]byte(`[]`))
+		return
+	}
+	a, _ := s.store.Audit()
+	_ = json.NewEncoder(w).Encode(a)
 }
 
 // handleHistory returns aggregated chart data for the interactive dashboard.

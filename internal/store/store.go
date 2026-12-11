@@ -72,6 +72,16 @@ func migrate(db *sql.DB) error {
 		);`,
 		`CREATE INDEX IF NOT EXISTS idx_events_kind ON events(kind);`,
 		`CREATE INDEX IF NOT EXISTS idx_events_at ON events(at);`,
+		`CREATE TABLE IF NOT EXISTS audit (
+			id        INTEGER PRIMARY KEY AUTOINCREMENT,
+			at        TEXT NOT NULL,
+			actor     TEXT NOT NULL,
+			action    TEXT NOT NULL,
+			target    TEXT NOT NULL DEFAULT '',
+			decision  TEXT NOT NULL,  -- allow | deny | pending | kill
+			reason    TEXT NOT NULL DEFAULT ''
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_audit_at ON audit(at);`,
 	}
 	for _, stmt := range schema {
 		if _, err := db.Exec(stmt); err != nil {
@@ -137,6 +147,46 @@ func (s *Store) Findings() ([]types.Finding, error) {
 			f.At = tm
 		}
 		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+// AuditEntry is one immutable governance decision/prompt log row.
+type AuditEntry struct {
+	At       time.Time `json:"at"`
+	Actor    string    `json:"actor"`
+	Action   string    `json:"action"`
+	Target   string    `json:"target"`
+	Decision string    `json:"decision"` // allow|deny|pending|kill
+	Reason   string    `json:"reason"`
+}
+
+// RecordAudit appends an audit row (append-only, WAL).
+func (s *Store) RecordAudit(e AuditEntry) error {
+	_, err := s.db.Exec(`INSERT INTO audit (at, actor, action, target, decision, reason)
+		VALUES (?,?,?,?,?,?)`,
+		e.At.UTC().Format(time.RFC3339Nano), e.Actor, e.Action, e.Target, e.Decision, e.Reason)
+	return err
+}
+
+// Audit returns the full audit trail, oldest first.
+func (s *Store) Audit() ([]AuditEntry, error) {
+	rows, err := s.db.Query(`SELECT at, actor, action, target, decision, reason FROM audit ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []AuditEntry{}
+	for rows.Next() {
+		var e AuditEntry
+		var at string
+		if err := rows.Scan(&at, &e.Actor, &e.Action, &e.Target, &e.Decision, &e.Reason); err != nil {
+			return nil, err
+		}
+		if tm, err := time.Parse(time.RFC3339Nano, at); err == nil {
+			e.At = tm
+		}
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }

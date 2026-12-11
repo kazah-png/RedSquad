@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"crypto/subtle"
+	_ "embed" // dashboard assets compiled into the binary
 	"flag"
 	"fmt"
 	"net/http"
@@ -26,6 +27,9 @@ import (
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
 var Version = "0.8.4"
+
+//go:embed web/index.html
+var indexEmbed []byte
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
@@ -56,6 +60,9 @@ func main() {
 	cvefile := flag.String("cvefile", "", "JSON file of extra CVE signatures (feed without rebuilding)")
 	iocfile := flag.String("iocfile", "", "JSON file of extra IOC indicators (feed without rebuilding)")
 	checkConfig := flag.Bool("check-config", false, "validate -config / RoE and exit (no run)")
+	approvals := flag.Bool("approvals", false, "human-in-the-loop approval gate before intrusive levels")
+	dryrun := flag.Bool("dryrun", false, "simulate the full engagement without contacting targets")
+	gateLevel := flag.Int("gatelevel", 5, "approval gate threshold (levels >= this need approval when -approvals)")
 	selfhost := flag.Bool("selfhost-lab", false, "spin up an internal vulnerable lab target, scan it, then exit (demo)")
 	selfhostPort := flag.Int("selfhost-port", 8087, "port for --selfhost-lab (0 = ephemeral)")
 	diffPaths := flag.String("diff", "", "compare two export JSON files (prev,next) and print deltas; exit")
@@ -235,10 +242,14 @@ func main() {
 		return
 	}
 
+	engine.SetDryRun(*dryrun)
+
 	state := engine.NewState()
 	reg := engine.BuiltinPlugins()
 	orch := engine.NewOrchestrator(state, reg)
 	orch.SetConcurrency(*concurrency)
+	ctrl := orch.Control()
+	ctrl.SetApprovals(*approvals, *gateLevel)
 
 	// SQLite history: survives restarts and feeds the interactive charts.
 	_ = os.MkdirAll("data", 0o755)
@@ -252,15 +263,13 @@ func main() {
 		state.UseStore(st)
 	}
 
-	// dashboard (streams events via SSE) in the background.
-	index, _ := os.ReadFile("web/index.html")
-	if len(index) == 0 {
-		index = []byte("<html><body><h1>redsquad</h1><p>dashboard requires web/index.html</p></body></html>")
-	}
-	dash := dashboard.NewServer(state, index)
+	// dashboard (streams events via SSE) in the background. The UI is embedded
+	// into the binary (see //go:embed above) so the shipped build is self-contained.
+	dash := dashboard.NewServer(state, indexEmbed)
 	if st != nil {
 		dash.UseStore(st)
 	}
+	dash.UseControl(ctrl)
 	serveErr := make(chan error, 1)
 	var handler http.Handler = dash.Handler()
 	if *auth != "" {
@@ -288,7 +297,7 @@ func main() {
 		}
 		fmt.Printf("[+] deploying %d agents (max level %d) on %s [%s]\n", n, tt.MaxLevel, label, tt.Kind)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	ctx, cancel := context.WithTimeout(ctrl.Context(), *timeout)
 	defer cancel()
 
 	if *demo && len(targetList) > 0 {
@@ -321,6 +330,12 @@ func main() {
 			fmt.Printf("[+] export: %d findings -> %s/%s.json / %s.csv\n", len(all), *outdir, *exportPrefix, *exportPrefix)
 		} else {
 			fmt.Printf("[!] export skipped: %v\n", e)
+		}
+		// static audit export (Markdown + JSON) from the immutable trail
+		if audit, e := st.Audit(); e == nil {
+			_ = os.WriteFile(filepath.Join(*outdir, *exportPrefix+"-audit.json"), report.AuditJSON(audit), 0o644)
+			_ = os.WriteFile(filepath.Join(*outdir, *exportPrefix+"-audit.md"), []byte(report.AuditMarkdown(audit)), 0o644)
+			fmt.Printf("[+] audit export: %d gov rows -> %s/%s-audit.json / -audit.md\n", len(audit), *outdir, *exportPrefix)
 		}
 	}
 	fmt.Printf("[+] done: %d findings (%d targets) -> %s/report.md / report.html / data/engagement.json\n", len(fs), len(targetList), *outdir)
