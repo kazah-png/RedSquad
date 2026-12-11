@@ -23,6 +23,18 @@ builds:
       - arm64
     ldflags:
       - -s -w -X main.Version={{ .Version }}
+  - id: mkfeed
+    main: ./tools/mkfeed
+    binary: mkfeed
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
 
 archives:
   - format: tar.gz

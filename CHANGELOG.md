@@ -4,6 +4,16 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.8.4] - 2026-12-11
+
+### Added
+- **Releases now include `mkfeed`**: goreleaser builds the feed generator next
+  to `redsquad`, so you can build feeds straight from a release binary.
+- **`-list` summary**: footer prints per-level counts (e.g. `L1×6 … = 41
+  plugins`).
+
+[0.8.4]: https://github.com/kazah-png/RedSquad/compare/v0.8.3...v0.8.4
+
 ## [0.8.3] - 2026-12-11
 
 ### Docs

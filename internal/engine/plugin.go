@@ -78,9 +78,21 @@ func (r *registry) List() []Plugin {
 func Catalog(reg *registry) string {
 	var b strings.Builder
 	b.WriteString("redsquad arsenal\n")
-	for _, p := range reg.List() {
+	list := reg.List()
+	total := map[int]int{}
+	for _, p := range list {
 		b.WriteString(fmt.Sprintf("  L%d  %-12s supported:\n", p.MinLevel(), p.Name()))
+		total[p.MinLevel()]++
 	}
+	b.WriteString("\nsquad: ")
+	all := 0
+	for l := 1; l <= 7; l++ {
+		if c := total[l]; c > 0 {
+			b.WriteString(fmt.Sprintf("L%d×%d ", l, c))
+			all += c
+		}
+	}
+	b.WriteString(fmt.Sprintf("= %d plugins (plus loaded feeds)\n", all))
 	return b.String()
 }
 

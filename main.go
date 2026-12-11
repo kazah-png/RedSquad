@@ -23,7 +23,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.8.3"
+var Version = "0.8.4"
 
 func main() {
 	port := flag.String("port", "8080", "dashboard http port")
