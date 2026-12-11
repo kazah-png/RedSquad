@@ -4,6 +4,16 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [0.8.3] - 2026-12-11
+
+### Docs
+- **QUICKSTART**: 5-minute authorized-lab run (build, local targets, campaign,
+  dashboard, export).
+- **EXPLOITATION**: capability ladder L1–7, the RoE gate invariant, and how
+  L5–L7 are allowed to act.
+
+[0.8.3]: https://github.com/kazah-png/RedSquad/compare/v0.8.2...v0.8.3
+
 ## [0.8.2] - 2026-12-10
 
 ### Docs
