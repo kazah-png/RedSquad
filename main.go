@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -58,6 +59,7 @@ func main() {
 	selfhost := flag.Bool("selfhost-lab", false, "spin up an internal vulnerable lab target, scan it, then exit (demo)")
 	selfhostPort := flag.Int("selfhost-port", 8087, "port for --selfhost-lab (0 = ephemeral)")
 	diffPaths := flag.String("diff", "", "compare two export JSON files (prev,next) and print deltas; exit")
+	outdir := flag.String("outdir", ".", "directory for report.md/html, engagement.json and -export files")
 	flag.Parse()
 
 	if *version {
@@ -307,19 +309,21 @@ func main() {
 	}
 	fs, ag, _ := state.Snapshot()
 	md := report.Markdown(fs, ag, reportTarget)
-	_ = os.WriteFile("report.md", []byte(md), 0o644)
-	_ = state.Save("data/engagement.json")
-	_ = os.WriteFile("report.html", []byte(report.HTML(fs, ag, reportTarget)), 0o644)
+	_ = os.MkdirAll(*outdir, 0o755)
+	_ = os.MkdirAll(filepath.Join(*outdir, "data"), 0o755)
+	_ = os.WriteFile(filepath.Join(*outdir, "report.md"), []byte(md), 0o644)
+	_ = state.Save(filepath.Join(*outdir, "data", "engagement.json"))
+	_ = os.WriteFile(filepath.Join(*outdir, "report.html"), []byte(report.HTML(fs, ag, reportTarget)), 0o644)
 	if *exportPrefix != "" && st != nil {
 		if all, e := st.Findings(); e == nil {
-			_ = os.WriteFile(*exportPrefix+".json", report.JSON(all), 0o644)
-			_ = os.WriteFile(*exportPrefix+".csv", report.CSV(all), 0o644)
-			fmt.Printf("[+] export: %d findings -> %s.json / %s.csv\n", len(all), *exportPrefix, *exportPrefix)
+			_ = os.WriteFile(filepath.Join(*outdir, *exportPrefix+".json"), report.JSON(all), 0o644)
+			_ = os.WriteFile(filepath.Join(*outdir, *exportPrefix+".csv"), report.CSV(all), 0o644)
+			fmt.Printf("[+] export: %d findings -> %s/%s.json / %s.csv\n", len(all), *outdir, *exportPrefix, *exportPrefix)
 		} else {
 			fmt.Printf("[!] export skipped: %v\n", e)
 		}
 	}
-	fmt.Printf("[+] done: %d findings (%d targets) -> report.md / report.html / data/engagement.json\n", len(fs), len(targetList))
+	fmt.Printf("[+] done: %d findings (%d targets) -> %s/report.md / report.html / data/engagement.json\n", len(fs), len(targetList), *outdir)
 
 	if *headless {
 		fmt.Println("[+] done: returning (headless)")

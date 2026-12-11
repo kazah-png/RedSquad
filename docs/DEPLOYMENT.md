@@ -87,7 +87,7 @@ release with archives for all platforms. `CHANGELOG.md` is kept manually per
 | `-profile` | default | pacing: default|fast|stealth |
 | `-concurrency` | 0 | max concurrent agents per target (0=∞) |
 | `-db` | data/redsquad.db | SQLite history path |
-| `-export` | — | write `<prefix>.json` / `.csv` (with stats) from history |
+| `-export` / `-outdir` | — / . | export prefix (with stats); output directory for report/export/engagement |
 | `-cvefile` / `-iocfile` | — | load external CVE/IOC feeds |
 | `-bind` / `-auth` | 127.0.0.1 / — | dashboard address / basic auth |
 | `-diff` | — | compare two export JSONs (`prev,next`): added/removed/sev deltas |
