@@ -35,11 +35,24 @@ func handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`<!doctype html><html><head><title>vulnlab</title></head><body>
-			<h1>vulnlab demo app</h1>
-			<form action="/login" method="post"><input name="username"><input name="password" type="password"></form>
-			<p><a href="/search?q=hello">search</a></p>
-			</body></html>`))
+		// reflect an optional id param (raw) so sqli/xss/rce work against the root
+		id := r.URL.Query().Get("id")
+		if id == "" {
+			_, _ = w.Write([]byte(`<!doctype html><html><head><title>vulnlab</title></head><body>
+				<h1>vulnlab demo app</h1>
+				<form action="/login" method="post"><input name="username"><input name="password" type="password"></form>
+				<p><a href="/search?q=hello">search</a></p>
+				</body></html>`))
+			return
+		}
+		switch {
+		case strings.Contains(id, "1=2"):
+			_, _ = w.Write([]byte("<p>id not found</p>")) // sql boolean false-branch (unique body)
+		case strings.HasPrefix(id, "1"):
+			_, _ = w.Write([]byte("<p>ok</p>")) // sql true-branch == baseline body => boolean detect
+		default:
+			fmt.Fprintf(w, "<p>id: %s</p>", id) // raw reflection -> xss / rce markers
+		}
 	})
 
 	// /search reflects q unencoded -> XSS marker echo; boolean-differentiates for SQLi.

@@ -53,3 +53,29 @@ jobs:
 
       - name: Staticcheck
         run: staticcheck ./...
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Build
+        run: go build -o redsquad .
+
+      - name: Run selfhost lab demo
+        run: >
+          ./redsquad --headless --selfhost-lab --maxsev critical
+          --agents 3 --maxlevel 6 --timeout 60s --db /tmp/lab.db -profile fast
+
+      - name: Assert demo findings
+        run: |
+          set -e
+          grep -q 'sqli: injectable param id' report.md && echo '[CI] sqli OK'
+          grep -q 'xss: reflected in id' report.md && echo '[CI] xss OK'
+          grep -q 'rce: injectable id' report.md && echo '[CI] rce OK'
+          grep -q 'chain:' report.md && echo '[CI] chain OK'
+          echo '[CI] selfhost-lab demo passed'
