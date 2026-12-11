@@ -18,6 +18,12 @@ New here? Read [CONTRIBUTING](CONTRIBUTING.md) and the
 
 ---
 
+> 🟢 **Status: Feature-complete / Maintenance mode.** redsquad reached its
+> `v1.0.0` feature set. It is in maintenance: bug/security fixes and dependency
+> updates only, no new plugins or feature work. See [CHANGELOG](CHANGELOG.md).
+
+---
+
 A modular, agent-based penetration-testing harness. It spawns a squad of
 autonomous agents (default 30) that work a target in **escalating capability
 levels** — from basic recon up to advanced exploitation/RE — while a **live
@@ -88,7 +94,7 @@ Use `-export <prefix>` to also write a consolidated `<prefix>.json` + `<prefix>.
 of all findings from the SQLite history for ingestion into other tooling. The
 Markdown report includes a severity **summary** line first, the dashboard has
 severity + search **filters** on the Findings panel, and `-version` prints the
-build (`0.4.0`).
+build (`1.0.0`).
 `--pacing` adds a stealth delay + jitter between agent actions. Active tools
 are configured via `--tool`/`--toolargs`.
 

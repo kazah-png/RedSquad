@@ -42,6 +42,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/pending", s.handlePending)
 	mux.HandleFunc("/api/approve", s.handleApprove)
 	mux.HandleFunc("/api/deny", s.handleDeny)
+	mux.HandleFunc("/api/stop", s.handleStop)
 	mux.HandleFunc("/api/kill", s.handleKill)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/events", s.handleEvents)
@@ -99,6 +100,23 @@ func (s *Server) handleDeny(w http.ResponseWriter, r *http.Request) {
 	}
 	s.ctrl.Deny(key, actor)
 	_, _ = w.Write([]byte(`{"denied":"` + key + `"}`))
+}
+
+// handleStop ends the active engagement (POST /api/stop?reason=…). It cancels
+// the run context only — the dashboard/HTTP server and SQLite charts stay up.
+// Wrapped by the Basic-auth middleware when --auth is active, like every route.
+func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if s.ctrl == nil {
+		http.Error(w, "no control", http.StatusInternalServerError)
+		return
+	}
+	reason := r.URL.Query().Get("reason")
+	if reason == "" {
+		reason = "operator (dashboard)"
+	}
+	s.ctrl.Stop(reason)
+	_, _ = w.Write([]byte(`{"stop":"acknowledged"}`))
 }
 
 // handleKill pulls the kill switch: /api/kill?reason=…

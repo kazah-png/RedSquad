@@ -1,0 +1,22 @@
+# Dependabot keeps redsquad's Go modules and CI actions current.
+# Run weekly; cap PR volume so maintenance stays reviewable.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    rebase-strategy: auto
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:30"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5

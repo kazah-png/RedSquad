@@ -32,6 +32,7 @@
   .btn.kill:hover{border-color:var(--red)}
   .btn.approve{background:#13351f;color:#a5d6a7;border-color:#2b5a3c}
   .btn.deny{background:#3a1618;color:#ff8a80;border-color:#6a2b2e}
+  .btn.stop{background:#3a3a16;color:#ffe082;border-color:#6a5a2b}
   .pend{border:1px solid var(--line);border-bottom-left-radius:6px;border-bottom-right-radius:6px;padding:7px;margin-bottom:6px;background:#10161d}
   .pend .key{font-size:11px;color:var(--org)}
   .pend .meta{font-size:10px;color:var(--muted);margin:3px 0 6px}
@@ -72,8 +73,9 @@
   <div class="panel"><h2>Governance <span class="stat">(approval gate)</span></h2>
     <div id="govern">
       <div id="pending" style="margin-bottom:8px"><span class="stat">no approvals pending</span></div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="btn-audit" onclick="toggleAudit()">view audit trail</button>
+        <button class="btn stop" id="btn-stop" onclick="stopEngagement()">■ Stop engagement</button>
         <button class="btn kill" id="btn-kill" onclick="killSwitch()">&#9888; KILL SWITCH</button>
       </div>
       <div id="auditwrap" style="display:none;margin-top:10px;max-height:220px;overflow:auto"></div>
@@ -130,6 +132,7 @@ es.onmessage=(e)=>{
   else if(ev.kind==='start'){ setAgent(ev.agentID,'online'); bump('c-online',1); }
   else if(ev.kind==='done'){ setAgent(ev.agentID,'done'); bump('c-done',1); }
   else if(ev.kind==='approval'){ loadPending(); }
+  else if(ev.kind==='stop'){ document.getElementById('stream').textContent='stopped'; }
   else if(ev.kind==='kill'){ document.getElementById('stream').textContent='KILLED'; }
   addLog(ev);
 };
@@ -183,6 +186,10 @@ function loadPending(){
 function gact(act,key){
   fetch('/api/'+act+'?key='+encodeURIComponent(key)+'&actor=dashboard',{method:'GET'})
     .then(()=>loadPending());
+}
+function stopEngagement(){
+  if(!confirm('Stop the current engagement? Agents will wind down, the dashboard stays up.')) return;
+  fetch('/api/stop?reason=dashboard+operator',{method:'POST'}).then(()=>document.getElementById('stream').textContent='stop sent');
 }
 function killSwitch(){
   if(!confirm('Pull the KILL SWITCH? Every agent and subprocess will be aborted.')) return;

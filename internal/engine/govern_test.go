@@ -108,6 +108,27 @@ func waitPending(t *testing.T, c *Control, key string) {
 	}
 }
 
+// TestControlStopEndsEngagement verifies Stop cancels the active engagement
+// context WITHOUT tripping the kill-switch root (dashboard/server stay up).
+func TestControlStopEndsEngagement(t *testing.T) {
+	st := NewState()
+	c := NewControl(st)
+	ctx, cancel := c.EngagementContext(30 * time.Second)
+	defer cancel()
+	if ctx.Err() != nil {
+		t.Fatalf("engagement ctx should start active")
+	}
+	c.Stop("test")
+	select {
+	case <-ctx.Done():
+	default:
+		t.Fatalf("Stop did not cancel the engagement context")
+	}
+	if c.IsKilled() {
+		t.Fatalf("Stop should not trip the kill switch")
+	}
+}
+
 // TestDryRunSimulation ensures dry-run toggles without panicking and reports
 // simulated (no findings produced because no plugin contacts a target).
 func TestDryRunSimulation(t *testing.T) {

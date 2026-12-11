@@ -34,16 +34,18 @@ func CheckAction(addr string, auth types.Authorization) (allow bool, reason stri
 // Control — approval gate + kill switch, one instance owned by the Orchestrator.
 // ---------------------------------------------------------------------------
 type Control struct {
-	mu        sync.Mutex
-	ctx       context.Context
-	cancel    context.CancelFunc
-	state     *State
-	approve   chan ApprovalRequest // pending approvals (buffered)
-	pending   map[string]bool      // gateKey currently awaiting approval
-	approved  map[string]bool      // gateKeys already approved this run
-	denied    map[string]bool      // gateKeys denied (skip)
-	enabled   bool                 // approval gate active (else auto-allow)
-	gateLevel int                  // intrusive level threshold (L>=gateLevel needs approval)
+	mu         sync.Mutex
+	ctx        context.Context // kill-switch root
+	cancel     context.CancelFunc
+	state      *State
+	stopCtx    context.Context // active engagement (cancelled by Stop, not Kill)
+	stopCancel context.CancelFunc
+	approve    chan ApprovalRequest // pending approvals (buffered)
+	pending    map[string]bool      // gateKey currently awaiting approval
+	approved   map[string]bool      // gateKeys already approved this run
+	denied     map[string]bool      // gateKeys denied (skip)
+	enabled    bool                 // approval gate active (else auto-allow)
+	gateLevel  int                  // intrusive level threshold (L>=gateLevel needs approval)
 }
 
 // ApprovalRequest is emitted over SSE when an agent waits at a gate.
@@ -85,6 +87,47 @@ func (c *Control) SetApprovals(enabled bool, gateLevel int) {
 
 // IsKilled reports whether the kill switch was pulled.
 func (c *Control) IsKilled() bool { return c.ctx.Err() != nil }
+
+// EngagementContext returns a context for the active engagement, derived from
+// the kill-switch root. It is cancelled by Stop() (end this run) or by Kill()
+// (abort everything) and by the caller's deferred cancel. Reusing it for a new
+// run cancels any previous live engagement so only one is active at a time.
+func (c *Control) EngagementContext(timeout time.Duration) (context.Context, context.CancelFunc) {
+	c.mu.Lock()
+	if c.stopCancel != nil {
+		c.stopCancel()
+	}
+	var ctx context.Context
+	var cancel context.CancelFunc
+	// derive from the kill-switch root: Stop() and Kill() both reach it (the
+	// timeout child auto-fires; its cancel is returned + stored, not leaked).
+	if timeout > 0 {
+		ctx, cancel = context.WithTimeout(c.ctx, timeout)
+	} else {
+		ctx, cancel = context.WithCancel(c.ctx)
+	}
+	c.stopCtx = ctx
+	c.stopCancel = cancel
+	c.mu.Unlock()
+	return ctx, cancel
+}
+
+// Stop ends the active engagement: it cancels the run context (agents see
+// ctx.Err and wind down) without touching the kill-switch root, the HTTP
+// server, or the SQLite-backed charts. Safe to call with no live run.
+func (c *Control) Stop(reason string) {
+	c.mu.Lock()
+	has := c.stopCancel != nil
+	cancel := c.stopCancel
+	c.mu.Unlock()
+	if !has {
+		return
+	}
+	cancel()
+	c.audit("orchestrator", "stop", "", "stop", reason)
+	c.state.Push(types.Event{Kind: "stop", AgentID: "orchestrator", Target: "ALL",
+		Message: "STOP ENGAGEMENT: " + reason})
+}
 
 // Kill aborts every agent and subprocess by cancelling the root context.
 func (c *Control) Kill(reason string) {

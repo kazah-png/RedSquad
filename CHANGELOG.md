@@ -4,6 +4,28 @@ All notable changes to **redsquad** are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
 [`semver`](https://semver.org/).
 
+## [1.0.0] - 2026-12-11
+
+> **Status: Feature-complete / Maintenance mode.** From this release redsquad
+> is a finished feature set; only bug/security fixes and dependency updates.
+
+### Added
+- **Stop engagement** (`POST /api/stop` + dashboard button, SSE `stop` event):
+  ends the active run context via `engine.Control.Stop` without dropping the
+  HTTP server or the SQLite-backed charts (distinct from the kill switch).
+- **`--dry-run` preflight**: validates campaign/flags, per-target RoE (window +
+  scope gate) and configured `--tool` binaries (`exec.LookPath`), prints a
+  summary and exits `0` (or `1` on RoE failure) with no agents and no network.
+- **`dependabot.yml`**: weekly `gomod` + `github-actions` update checks.
+- **Self-contained binary**: dashboard (`web/index.html`) compiled into the
+  build via `//go:embed`; `.goreleaser` output is portable from any directory.
+
+### Changed
+- Version bumped `0.8.4` → `1.0.0` (`main.Version`, ldflags-injectable).
+- README opens with a **Feature-complete / Maintenance mode** status note.
+
+[1.0.0]: https://github.com/kazah-png/RedSquad/releases/tag/v1.0.0
+
 ## [0.8.4] - 2026-12-11
 
 ### Added

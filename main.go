@@ -4,13 +4,13 @@
 package main
 
 import (
-	"context"
 	"crypto/subtle"
 	_ "embed" // dashboard assets compiled into the binary
 	"flag"
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -26,7 +26,7 @@ import (
 
 // Version is the semantic version of the build. It is a var so release tooling
 // can inject a value via ldflags (-X main.Version=...).
-var Version = "0.8.4"
+var Version = "1.0.0"
 
 //go:embed web/index.html
 var indexEmbed []byte
@@ -62,6 +62,7 @@ func main() {
 	checkConfig := flag.Bool("check-config", false, "validate -config / RoE and exit (no run)")
 	approvals := flag.Bool("approvals", false, "human-in-the-loop approval gate before intrusive levels")
 	dryrun := flag.Bool("dryrun", false, "simulate the full engagement without contacting targets")
+	dryrunPre := flag.Bool("dry-run", false, "preflight only: validate config/RoE/tools, print summary, exit (0 ok / 1 fail), no agents, no network")
 	gateLevel := flag.Int("gatelevel", 5, "approval gate threshold (levels >= this need approval when -approvals)")
 	selfhost := flag.Bool("selfhost-lab", false, "spin up an internal vulnerable lab target, scan it, then exit (demo)")
 	selfhostPort := flag.Int("selfhost-port", 8087, "port for --selfhost-lab (0 = ephemeral)")
@@ -192,6 +193,15 @@ func main() {
 		targetList = buildTargets(*targets, *kinds, *targetAddr, *targetKind, auth, *agents, *maxLevel, *tool, splitArgs(*toolargs))
 	}
 
+	// --dry-run preflight: validate RoE + configured tool binaries, print a
+	// summary and exit without spawning agents or touching the network.
+	if *dryrunPre {
+		if !preflight(targetList) {
+			os.Exit(1)
+		}
+		return
+	}
+
 	if *selfhost {
 		lab, err := vulnlab.Start(*selfhostPort)
 		if err != nil {
@@ -297,7 +307,7 @@ func main() {
 		}
 		fmt.Printf("[+] deploying %d agents (max level %d) on %s [%s]\n", n, tt.MaxLevel, label, tt.Kind)
 	}
-	ctx, cancel := context.WithTimeout(ctrl.Context(), *timeout)
+	ctx, cancel := ctrl.EngagementContext(*timeout) // Stop()/Kill()/timeout can end it
 	defer cancel()
 
 	if *demo && len(targetList) > 0 {
@@ -419,4 +429,44 @@ func buildTargets(targetsStr, kindsStr, addr, kind string,
 		})
 	}
 	return out
+}
+
+// preflight runs the --dry-run phase: it validates the RoE window + scope for
+// every target and checks that any configured --tool binaries exist on the
+// PATH, printing a summary. It never spawns agents or makes network calls.
+func preflight(targets []*types.Target) bool {
+	ok := true
+	fmt.Println("[dry-run] preflight")
+	if len(targets) == 0 {
+		fmt.Println("[dry-run]   WARN no targets configured")
+	}
+	for _, t := range targets {
+		if msg := engine.CheckTarget(t); msg != "" {
+			fmt.Printf("[dry-run]   FAIL %s [%s]: %s\n", t.Addr, t.Kind, msg)
+			ok = false
+		} else {
+			fmt.Printf("[dry-run]   OK   %s [%s] level<=%d agents=%d%s\n",
+				t.Addr, t.Kind, t.MaxLevel, t.AgentCount, roeSummary(t))
+		}
+		if t.Tool != "" {
+			p, err := exec.LookPath(t.Tool)
+			if err != nil {
+				fmt.Printf("[dry-run]   FAIL tool %q not found in PATH\n", t.Tool)
+				ok = false
+			} else {
+				fmt.Printf("[dry-run]   OK   tool %q -> %s\n", t.Tool, p)
+			}
+		}
+	}
+	if ok {
+		fmt.Printf("[dry-run] preflight passed: %d target(s) authorized, no network contacted\n", len(targets))
+	} else {
+		fmt.Println("[dry-run] preflight FAILED — refusing to run")
+	}
+	return ok
+}
+
+// roeSummary prints the enforcement knobs for a target's summary line.
+func roeSummary(t *types.Target) string {
+	return fmt.Sprintf(" maxsev=%s persistence=%v", t.Auth.MaxSeverity, !t.Auth.NoPersistence)
 }
