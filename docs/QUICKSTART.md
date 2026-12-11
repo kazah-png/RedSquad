@@ -93,7 +93,34 @@ JSON
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the full flag reference and the other
 run modes (multi-target, headless/CI, network exposure with auth).
 
-## 6. Load fresh intel
+## 6. Control the engagement live (approval gate, kill switch, audit)
+
+Turn on human-in-the-loop approvals so agents **pause** before intrusive
+levels instead of proceeding automatically:
+
+```bash
+./redsquad --selfhost-lab --maxlevel 6 \
+  --approvals --gatelevel 5 --export demo
+# open http://127.0.0.1:8080 -> Governance panel
+```
+
+Every agent that reaches level ≥ `-gatelevel` emits an SSE `approval` event and
+blocks until you **approve** or **deny** it from the dashboard's Governance
+panel (or the API: `curl '/api/pending'`, `curl '/api/approve?key=TGT-LAB@5'`,
+`curl '/api/deny?key=TGT-LAB@5'`). The **KILL SWITCH** button (or
+`curl '/api/kill?reason=…'`) aborts every agent instantly. The append-only
+audit trail (`who/what/decision/when`) is viewable in the panel, at
+`/api/audit`, and exported as `<prefix>-audit.json` / `-audit.md` alongside your
+normal `-export` output.
+
+**Simulate first.** `-dryrun` walks the full ladder and all gates but never
+contacts the target — ideal for validating config and governance risk-free:
+
+```bash
+./redsquad --config campaign.json -dryrun -approvals -export demo
+```
+
+## 7. Load fresh intel
 
 ```bash
 go run ./tools/mkfeed -out cve.feed.json < cves.tsv

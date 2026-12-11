@@ -26,6 +26,17 @@
   .sev-low{color:#a5d6a7} .sev-info{color:var(--muted)}
   .find{font-size:12px;padding:6px 0;border-bottom:1px solid #0e141b}
   .tag{display:inline-block;padding:1px 6px;border-radius:9px;font-size:10px;margin-right:6px}
+  .btn{background:#1c2733;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer}
+  .btn:hover{border-color:var(--muted)}
+  .btn.kill{background:#3a1618;color:#ff8a80;border-color:#6a2b2e}
+  .btn.kill:hover{border-color:var(--red)}
+  .btn.approve{background:#13351f;color:#a5d6a7;border-color:#2b5a3c}
+  .btn.deny{background:#3a1618;color:#ff8a80;border-color:#6a2b2e}
+  .pend{border:1px solid var(--line);border-bottom-left-radius:6px;border-bottom-right-radius:6px;padding:7px;margin-bottom:6px;background:#10161d}
+  .pend .key{font-size:11px;color:var(--org)}
+  .pend .meta{font-size:10px;color:var(--muted);margin:3px 0 6px}
+  .auditrow{font-size:10px;padding:3px 0;border-bottom:1px solid #0e141b;color:var(--muted)}
+  .auditrow b{color:var(--txt)}
 </style>
 </head>
 <body>
@@ -56,6 +67,16 @@
         <input id="f-q" placeholder="search title/tech…" style="background:#0b0f14;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 8px;flex:1;min-width:140px">
       </div>
       <div id="findings"></div>
+    </div>
+  </div>
+  <div class="panel"><h2>Governance <span class="stat">(approval gate)</span></h2>
+    <div id="govern">
+      <div id="pending" style="margin-bottom:8px"><span class="stat">no approvals pending</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btn-audit" onclick="toggleAudit()">view audit trail</button>
+        <button class="btn kill" id="btn-kill" onclick="killSwitch()">&#9888; KILL SWITCH</button>
+      </div>
+      <div id="auditwrap" style="display:none;margin-top:10px;max-height:220px;overflow:auto"></div>
     </div>
   </div>
   <div class="panel"><h2>Live event feed</h2><div class="log" id="log"></div></div>
@@ -108,6 +129,8 @@ es.onmessage=(e)=>{
   if(ev.kind==='finding'){ addFinding(ev); const n=+document.getElementById('c-find').textContent+1; document.getElementById('c-find').textContent=n; }
   else if(ev.kind==='start'){ setAgent(ev.agentID,'online'); bump('c-online',1); }
   else if(ev.kind==='done'){ setAgent(ev.agentID,'done'); bump('c-done',1); }
+  else if(ev.kind==='approval'){ loadPending(); }
+  else if(ev.kind==='kill'){ document.getElementById('stream').textContent='KILLED'; }
   addLog(ev);
 };
 function bump(id,n){ const el=document.getElementById(id); el.textContent=+el.textContent+n; }
@@ -140,6 +163,50 @@ function loadHistory(){
 }
 function short(t){ const s=(t||''); return s.length>18? s.slice(0,18)+'…': s; }
 loadHistory(); setInterval(loadHistory,5000);
+
+// ---- governance: pending approvals, approve/deny, kill switch, audit ----
+function loadPending(){
+  fetch('/api/pending').then(r=>r.json()).then(pends=>{
+    const box=document.getElementById('pending');
+    if(!pends.length){ box.innerHTML='<span class="stat">no approvals pending</span>'; return; }
+    box.innerHTML='';
+    pends.forEach(p=>{
+      const row=document.createElement('div'); row.className='pend';
+      row.innerHTML=`<div class="key">${esc(p.key)}</div>
+        <div class="meta">agent ${esc(p.agent_id)} · level ${p.level}</div>
+        <button class="btn approve" onclick="gact('approve',${JSON.stringify(p.key)})">approve</button>
+        <button class="btn deny" onclick="gact('deny',${JSON.stringify(p.key)})">deny</button>`;
+      box.appendChild(row);
+    });
+  }).catch(()=>{});
+}
+function gact(act,key){
+  fetch('/api/'+act+'?key='+encodeURIComponent(key)+'&actor=dashboard',{method:'GET'})
+    .then(()=>loadPending());
+}
+function killSwitch(){
+  if(!confirm('Pull the KILL SWITCH? Every agent and subprocess will be aborted.')) return;
+  fetch('/api/kill?reason=dashboard+operator',{method:'GET'}).then(()=>loadPending());
+}
+let auditOpen=false;
+function toggleAudit(){
+  auditOpen=!auditOpen;
+  document.getElementById('auditwrap').style.display=auditOpen?'block':'none';
+  if(auditOpen) loadAudit();
+}
+function loadAudit(){
+  fetch('/api/audit').then(r=>r.json()).then(rows=>{
+    const wrap=document.getElementById('auditwrap');
+    if(!rows.length){ wrap.innerHTML='<span class="stat">audit trail empty</span>'; return; }
+    wrap.innerHTML='<div class="auditrow"><b>'+rows.length+'</b> governance events (oldest first)</div>';
+    rows.slice().reverse().forEach(a=>{
+      const d=document.createElement('div'); d.className='auditrow';
+      d.innerHTML=`${new Date(a.at).toLocaleTimeString()} <b>${esc(a.action)}</b> ${esc(a.decision)} · ${esc(a.actor)} → ${esc(a.target)} <span class="stat">${esc(a.reason)}</span>`;
+      wrap.appendChild(d);
+    });
+  }).catch(()=>{});
+}
+loadPending(); setInterval(loadPending,2000);
 </script>
 </body>
 </html>

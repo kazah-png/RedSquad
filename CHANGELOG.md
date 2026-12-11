@@ -11,6 +11,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases:
   to `redsquad`, so you can build feeds straight from a release binary.
 - **`-list` summary**: footer prints per-level counts (e.g. `L1×6 … = 41
   plugins`).
+- **RoE action middleware** (`engine.CheckAction`/`CheckTarget`): every
+  destination is scope/window-validated before a tool acts; refusals are
+  audited.
+- **Approval Gate** (human-in-the-loop): `-approvals` / `-gatelevel` pause
+  agents at intrusive levels until approved or denied; SSE `approval` events,
+  `/api/pending|approve|deny`.
+- **Kill Switch**: `Control.Kill(reason)` cancels the root context shared by
+  every agent/subprocess; `/api/kill` + dashboard button.
+- **SQLite audit trail**: append-only `audit` table; `/api/audit`; exported to
+  Markdown/JSON (`<prefix>-audit.md` / `-audit.json`).
+- **Dry-run**: `-dryrun` simulates the full ladder + gates with zero target
+  contact.
+- **Embedded UI**: dashboard (`web/index.html`) compiled into the binary via
+  `//go:embed`; Governance panel lists pending approvals with approve/deny,
+  kill switch, and an audit viewer.
 
 [0.8.4]: https://github.com/kazah-png/RedSquad/compare/v0.8.3...v0.8.4
 

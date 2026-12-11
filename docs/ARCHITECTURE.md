@@ -67,6 +67,38 @@ Severity is capped by `Auth.MaxSeverity`; L7 (`lateral`/`persistence`) refuse to
 act unless `NoPersistence=false` **and** max severity allows critical — and even
 then they only map vectors, never deploy.
 
+## Governance: action gate, approval gate, kill switch
+
+Beyond the per-target RoE check, two more layers guard what each agent does:
+
+1. **RoE action middleware** — `engine.CheckAction(addr, auth)` + `CheckTarget(t)`
+   validate a destination (URL/host/CIDR/IP) against the authorization before
+   any tool acts. Anything outside scope or with an expired window is refused
+   and the refusal is written to the audit trail.
+
+2. **Approval gate (human-in-the-loop)** — when `-approvals` is set, agents
+   pause at an intrusive level (`-gatelevel`, default 5) until an operator
+   **approves** or **denies** the target·level key. The pending request is
+   pushed over SSE (`approval`) and polled from `/api/pending`. `Control.Gate`
+   blocks the agent (polling the approved/denied map + context, never holding
+   the gate mutex) until a decision lands.
+
+3. **Kill switch** — `Control.Context()` backs **every** agent and subprocess;
+   `Control.Kill(reason)` cancels it, aborting the whole squad immediately.
+   `/api/kill` and the dashboard button pull it.
+
+All three feed the **append-only SQLite `audit` table** (`who/what/decision`/on
+`which target`/`when`), exposed as `/api/audit`, exported to Markdown/JSON with
+`-export`, and rendered live in the dashboard's governance panel.
+
+## Dry-run (simulation)
+
+`-dryrun` runs the exact engagement — full ladder, all gates, approval flow,
+audit writes — but **no plugin contacts the target** (it emits a `simulated`
+event instead). Useful to validate orchestration and governance before any real
+run. Combined: `-dryrun -approvals -selfhost-lab` exercises the whole control
+plane on a loopback lab without touching network.
+
 ## The Agent loop
 
 ```

@@ -41,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/findings", s.handleFindings)
 	mux.HandleFunc("/api/pending", s.handlePending)
 	mux.HandleFunc("/api/approve", s.handleApprove)
+	mux.HandleFunc("/api/deny", s.handleDeny)
 	mux.HandleFunc("/api/kill", s.handleKill)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/events", s.handleEvents)
@@ -82,6 +83,22 @@ func (s *Server) handleApprove(w http.ResponseWriter, r *http.Request) {
 	}
 	s.ctrl.Approve(key, actor)
 	_, _ = w.Write([]byte(`{"approved":"` + key + `"}`))
+}
+
+// handleDeny denies a gated key permanently: /api/deny?key=T@L&actor=x
+func (s *Server) handleDeny(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	key := r.URL.Query().Get("key")
+	actor := r.URL.Query().Get("actor")
+	if key == "" || s.ctrl == nil {
+		http.Error(w, "need ?key=", http.StatusBadRequest)
+		return
+	}
+	if actor == "" {
+		actor = "dashboard"
+	}
+	s.ctrl.Deny(key, actor)
+	_, _ = w.Write([]byte(`{"denied":"` + key + `"}`))
 }
 
 // handleKill pulls the kill switch: /api/kill?reason=…
