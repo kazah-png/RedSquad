@@ -90,6 +90,7 @@ release with archives for all platforms. `CHANGELOG.md` is kept manually per
 | `-export` | — | write `<prefix>.json` / `.csv` (with stats) from history |
 | `-cvefile` / `-iocfile` | — | load external CVE/IOC feeds |
 | `-bind` / `-auth` | 127.0.0.1 / — | dashboard address / basic auth |
+| `-diff` | — | compare two export JSONs (`prev,next`): added/removed/sev deltas |
 | `-headless` | false | no dashboard; exit after engagement |
 | `-port` | 8080 | dashboard HTTP port |
 | `-owner` / `-maxsev` / `-no-persistence` | — | RoE when run without `-config` |

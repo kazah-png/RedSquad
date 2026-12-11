@@ -57,6 +57,7 @@ func main() {
 	checkConfig := flag.Bool("check-config", false, "validate -config / RoE and exit (no run)")
 	selfhost := flag.Bool("selfhost-lab", false, "spin up an internal vulnerable lab target, scan it, then exit (demo)")
 	selfhostPort := flag.Int("selfhost-port", 8087, "port for --selfhost-lab (0 = ephemeral)")
+	diffPaths := flag.String("diff", "", "compare two export JSON files (prev,next) and print deltas; exit")
 	flag.Parse()
 
 	if *version {
@@ -65,6 +66,36 @@ func main() {
 	}
 	if *list {
 		fmt.Print(engine.Catalog(engine.BuiltinPlugins()))
+		return
+	}
+	if *diffPaths != "" {
+		parts := strings.SplitN(*diffPaths, ",", 2)
+		if len(parts) != 2 {
+			fmt.Println("err: -diff expects prev,next")
+			os.Exit(1)
+		}
+		prev, err := report.ReadExport(parts[0])
+		if err != nil {
+			fmt.Println("err: prev: " + err.Error())
+			os.Exit(1)
+		}
+		next, err := report.ReadExport(parts[1])
+		if err != nil {
+			fmt.Println("err: next: " + err.Error())
+			os.Exit(1)
+		}
+		d := report.Diff(prev, next)
+		fmt.Printf("diff: prev=%d next=%d | +%d added -%d removed %d sev-changed\n",
+			len(prev), len(next), len(d.Added), len(d.Removed), len(d.SeverityChanged))
+		for _, f := range d.Added {
+			fmt.Printf("  + [%s] %s (%s) %s\n", f.Severity, f.Title, f.Tech, f.Target)
+		}
+		for _, f := range d.Removed {
+			fmt.Printf("  - [%s] %s (%s) %s\n", f.Severity, f.Title, f.Tech, f.Target)
+		}
+		for id, sc := range d.SeverityChanged {
+			fmt.Printf("  ~ %s: %s\n", id, sc)
+		}
 		return
 	}
 
